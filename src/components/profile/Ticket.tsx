@@ -2,16 +2,18 @@
 import { forwardRef } from 'react';
 import { motion, useMotionTemplate, useMotionValue, useSpring } from 'framer-motion';
 import { gradeLabel } from '@/lib/constants';
+import { LOGO_SRC, useLogoSrc } from '@/lib/logo';
 
 export type TicketData = { name: string; institution: string; grade: string; code: string; photo: string | null; qr: string };
 
 /** Flat ticket face (also what gets exported to PNG/PDF). Fixed 360×560 so exports are consistent. */
 export const TicketFace = forwardRef<HTMLDivElement, { d: TicketData }>(function TicketFace({ d }, ref) {
+  const logo = useLogoSrc();
   return (
     <div ref={ref} style={{ width: 360, height: 560, background: 'linear-gradient(160deg,#0D131C,#070B10 70%)', borderRadius: 24, border: '1px solid rgba(255,255,255,.14)', padding: 24, display: 'flex', flexDirection: 'column', color: '#F4F7FA', fontFamily: "'Plus Jakarta Sans Variable', system-ui, sans-serif", position: 'relative', overflow: 'hidden' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/codezy-logo.svg" alt="Codezy" style={{ height: 22 }} />
+        <img src={logo ?? LOGO_SRC} alt="Codezy" style={{ height: 26, opacity: logo ? 1 : 0 }} />
         <span style={{ fontFamily: "'JetBrains Mono Variable', monospace", fontSize: 9, letterSpacing: '.15em', color: '#8E9BAE' }}>EXPEDITION PASS</span>
       </div>
       <div style={{ display: 'flex', gap: 16, marginTop: 20, alignItems: 'flex-end' }}>
