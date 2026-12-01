@@ -84,14 +84,14 @@ export function AdminCrud({ table, title, fields, orderBy, listTitle, listSub, d
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="display text-4xl">{title}</h1>
-        <button className="btn-primary !py-2.5" onClick={() => startEdit(null)}>Add new</button>
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="display min-w-0 text-3xl sm:text-4xl">{title}</h1>
+        <button className="btn-primary shrink-0 !py-2.5" onClick={() => startEdit(null)}>Add new</button>
       </div>
       {msg && <p role="status" className="mb-4 text-sm text-glacial">{msg}</p>}
 
       {edit && (
-        <form onSubmit={save} className="glass mb-8 space-y-5 p-6">
+        <form onSubmit={save} className="glass mb-8 space-y-5 p-4 sm:p-6">
           <p className="micro">{edit.id ? 'Editing' : 'New'}</p>
           {fields.filter((f) => !f.showIf || f.showIf(edit)).map((f) => (
             <div key={f.key}>
@@ -122,7 +122,7 @@ export function AdminCrud({ table, title, fields, orderBy, listTitle, listSub, d
               {f.help && <p className="mt-1 text-xs text-silver">{f.help}</p>}
             </div>
           ))}
-          <div className="flex gap-3">
+          <div className="flex gap-3 [&>*]:flex-1 sm:[&>*]:flex-none">
             <button className="btn-primary" disabled={busy}>{busy ? 'Working…' : 'Save'}</button>
             <button type="button" className="btn-ghost" onClick={() => setEdit(null)}>Cancel</button>
           </div>
@@ -132,11 +132,11 @@ export function AdminCrud({ table, title, fields, orderBy, listTitle, listSub, d
       {loading ? <p className="text-silver">Loading…</p> : rows.length === 0 ? <p className="text-silver">Nothing here yet. Use “Add new”.</p> : (
         <ul className="space-y-3">
           {rows.map((r) => (
-            <li key={r.id} className="glass flex items-center justify-between gap-4 p-4">
-              <div className="min-w-0"><p className="truncate font-semibold">{listTitle(r)}</p>{listSub && <p className="truncate text-sm text-silver">{listSub(r)}</p>}</div>
+            <li key={r.id} className="glass flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div className="min-w-0"><p className="break-words font-semibold sm:truncate">{listTitle(r)}</p>{listSub && <p className="break-words text-sm text-silver sm:truncate">{listSub(r)}</p>}</div>
               <div className="flex shrink-0 gap-2">
-                <button className="btn-ghost !px-4 !py-1.5 text-sm" onClick={() => startEdit(r)}>Edit</button>
-                <button className="btn-ghost !px-4 !py-1.5 text-sm" onClick={() => remove(r)}>Delete</button>
+                <button className="btn-ghost flex-1 !px-4 !py-2.5 text-sm sm:flex-none sm:!py-1.5" onClick={() => startEdit(r)}>Edit</button>
+                <button className="btn-ghost flex-1 !px-4 !py-2.5 text-sm sm:flex-none sm:!py-1.5" onClick={() => remove(r)}>Delete</button>
               </div>
             </li>
           ))}

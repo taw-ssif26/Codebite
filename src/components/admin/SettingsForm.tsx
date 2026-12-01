@@ -50,7 +50,7 @@ export function SettingsForm({ title, fields, live }: { title: string; fields: S
   if (!Object.keys(vals).length) return <p className="text-silver">Loading…</p>;
   return (
     <form onSubmit={save} className="space-y-6">
-      <h1 className="display text-4xl">{title}</h1>
+      <h1 className="display text-3xl sm:text-4xl">{title}</h1>
       {fields.map((f) => (
         <div key={f.key}>
           <label className="micro mb-2 block">{f.label}</label>
@@ -66,7 +66,7 @@ export function SettingsForm({ title, fields, live }: { title: string; fields: S
           {f.help && <p className="mt-1 text-xs text-silver">{f.help}</p>}
         </div>
       ))}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row">
         <button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
         {live && <button type="button" className="btn-ghost" onClick={reset}>Reset to defaults</button>}
       </div>

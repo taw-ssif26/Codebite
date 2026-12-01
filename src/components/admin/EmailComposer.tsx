@@ -68,9 +68,9 @@ export function EmailComposer() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_1fr]">
-      <div className="space-y-5">
-        <h1 className="display text-4xl">Email broadcast</h1>
+    <div className="grid gap-8 lg:grid-cols-2">
+      <div className="min-w-0 space-y-5">
+        <h1 className="display text-3xl sm:text-4xl">Email broadcast</h1>
         <div>
           <label className="micro mb-2 block">Template</label>
           <select className="input" value={id} onChange={(e) => pick(e.target.value)}>
@@ -86,23 +86,23 @@ export function EmailComposer() {
             {TEMPLATE_VARS.map((v) => <button key={v} type="button" onClick={() => insertVar(v)} className="tnum rounded-full border border-white/15 px-3 py-1 text-xs hover:bg-white/5">{`{{${v}}}`}</button>)}
           </div>
         </div>
-        <div className="flex gap-3"><button type="button" className="btn-ghost" onClick={saveTpl}>Save template</button>{id && <button type="button" className="btn-ghost" onClick={delTpl}>Delete template</button>}</div>
+        <div className="flex flex-wrap gap-3"><button type="button" className="btn-ghost" onClick={saveTpl}>Save template</button>{id && <button type="button" className="btn-ghost" onClick={delTpl}>Delete template</button>}</div>
 
-        <div className="glass space-y-4 p-5">
+        <div className="glass space-y-4 p-4 sm:p-5">
           <p className="micro">Recipients (verified students only)</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <select className="input" value={grade} onChange={(e) => setGrade(e.target.value)} aria-label="Level"><option value="">All levels</option>{GRADES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select>
             <select className="input" value={exp} onChange={(e) => setExp(e.target.value)} aria-label="Experience"><option value="">All experience</option>{EXPERIENCE.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select>
           </div>
           <p className="tnum text-glacial">{count === null ? '…' : count} recipients</p>
-          <button className="btn-primary" onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send to recipients'}</button>
+          <button className="btn-primary w-full sm:w-auto" onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send to recipients'}</button>
         </div>
         {msg && <p role="status" className="text-sm text-glacial">{msg}</p>}
       </div>
 
-      <div>
+      <div className="min-w-0">
         <p className="micro mb-3">Preview (sample student)</p>
-        <div className="rounded-2xl bg-obsidian p-6">
+        <div className="break-words rounded-2xl bg-cryo p-4 sm:p-6">
           <p className="mb-4 text-sm text-silver">Subject: <span className="text-snow">{renderText(subject, SAMPLE) || '—'}</span></p>
           <div className="text-sm text-snow" dangerouslySetInnerHTML={{ __html: renderBodyHtml(body || 'Your message appears here.', SAMPLE) }} />
         </div>

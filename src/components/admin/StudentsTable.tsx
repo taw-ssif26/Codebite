@@ -63,20 +63,45 @@ export function StudentsTable() {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="display text-4xl">Students</h1><p className="micro tnum mt-2">{shown.length} of {rows.length} shown</p></div>
-        <div className="flex gap-3">
+        <div><h1 className="display text-3xl sm:text-4xl">Students</h1><p className="micro tnum mt-2">{shown.length} of {rows.length} shown</p></div>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <button className="btn-primary !py-2.5" onClick={exportXlsx} disabled={!shown.length}>Export to Excel (.xlsx)</button>
           <button className="btn-ghost" onClick={exportCsv} disabled={!shown.length}>Export CSV (Sheets-ready)</button>
         </div>
       </div>
       <div className="mb-6 flex flex-wrap gap-3">
-        <input className="input max-w-xs" placeholder="Search name, email, ID, school…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search students" />
-        <select className="input max-w-[14rem]" value={grade} onChange={(e) => setGrade(e.target.value)} aria-label="Level"><option value="">All levels</option>{GRADES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select>
-        <select className="input max-w-[12rem]" value={exp} onChange={(e) => setExp(e.target.value)} aria-label="Experience"><option value="">All experience</option>{EXPERIENCE.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select>
+        <input className="input sm:max-w-xs" placeholder="Search name, email, ID, school…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search students" />
+        <select className="input sm:max-w-[14rem]" value={grade} onChange={(e) => setGrade(e.target.value)} aria-label="Level"><option value="">All levels</option>{GRADES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select>
+        <select className="input sm:max-w-[12rem]" value={exp} onChange={(e) => setExp(e.target.value)} aria-label="Experience"><option value="">All experience</option>{EXPERIENCE.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select>
       </div>
       {err && <p role="alert" className="mb-4 text-sunlight">{err}</p>}
       {loading ? <p className="text-silver">Loading…</p> : (
-        <div className="glass overflow-x-auto">
+        <>
+        {/* phones & tablets: one card per student */}
+        <ul className="space-y-3 lg:hidden">
+          {shown.map((s) => (
+            <li key={s.id} className="glass p-4">
+              <div className="flex items-start gap-3">
+                {s.photo_path && thumbs[s.photo_path] /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={thumbs[s.photo_path]} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" /> : <div className="h-14 w-14 shrink-0 rounded-xl bg-white/10" />}
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-semibold">{s.full_name}</p>
+                  <p className="tnum text-sm text-glacial">{s.student_code}</p>
+                </div>
+                <span className="micro inline-flex shrink-0 items-center gap-2 !text-verdant"><span className="h-1.5 w-1.5 rounded-full bg-verdant" />{s.verified_at ? 'Verified' : 'Pending'}</span>
+              </div>
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                <dt className="micro">Email</dt><dd className="break-all text-silver">{s.email}</dd>
+                <dt className="micro">Phone</dt><dd className="text-silver">{s.phone}</dd>
+                <dt className="micro">Level</dt><dd>{gradeLabel(s.grade)}</dd>
+                <dt className="micro">School</dt><dd className="break-words">{s.institution}</dd>
+                <dt className="micro">Coding</dt><dd>{experienceLabel(s.experience)}{s.preferred_field ? <span className="text-silver"> · {fieldLabel(s.preferred_field)}</span> : null}</dd>
+              </dl>
+            </li>
+          ))}
+          {shown.length === 0 && <li className="glass p-6 text-silver">No students match.</li>}
+        </ul>
+        {/* desktop: table */}
+        <div className="glass hidden overflow-x-auto lg:block">
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead><tr className="micro border-b border-white/10">{['', 'ID', 'Name', 'Contact', 'Level', 'Institution', 'Experience', 'Status'].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}</tr></thead>
             <tbody>
@@ -96,6 +121,7 @@ export function StudentsTable() {
           </table>
           {shown.length === 0 && <p className="p-6 text-silver">No students match.</p>}
         </div>
+        </>
       )}
     </div>
   );
