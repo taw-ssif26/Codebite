@@ -45,6 +45,8 @@ src/components/profile/Ticket.tsx           TicketFace (export) + TiltTicket (3D
 src/components/profile/ProfileClient.tsx    Edit details/photo, PNG/PDF download
 src/components/auth/*                       OtpVerify, LoginForm
 src/components/admin/*                      AdminCrud, SettingsForm, StudentsTable, EmailComposer, AdminsManager, AdminNav
+src/components/common/MusicControl.tsx       Top-right mute button + volume slider; starts music on first gesture; remembers prefs (localStorage cb1-music)
+src/lib/xmasMusic.ts                        Web Audio engine: original 16-bar Christmas lullaby, reverb, fade-in, mute/volume
 src/components/common/PageShell.tsx         Page header wrapper + EmptyState
 src/lib/supabase/{client,server}.ts         Browser / server Supabase clients (server returns null without env)
 src/lib/{auth,data}.ts                      getViewer(); cached-free CMS fetchers with fallbacks

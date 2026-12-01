@@ -12,6 +12,7 @@ import { ThermoBar } from '@/components/thermal/ThermoBar';
 import { Preloader } from '@/components/thermal/Preloader';
 import { Dock } from '@/components/nav/Dock';
 import { LabBadge } from '@/components/nav/LabBadge';
+import { MusicControl } from '@/components/common/MusicControl';
 
 export const metadata: Metadata = {
   title: 'Codezy Christmas CodeBite 1.0',
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Atmosphere />
           <Preloader />
           <LabBadge />
+          <MusicControl />
           <div className="relative z-10">{children}</div>
           <ThermoBar />
           <Dock registered={Boolean(viewer.student)} isAdmin={Boolean(viewer.role)} />

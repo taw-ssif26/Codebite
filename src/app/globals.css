@@ -165,3 +165,14 @@ body {
 @keyframes load-logo { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
 @keyframes load-breathe { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 @keyframes load-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+
+/* ---------- Music control ---------- */
+.eq-bar { display: block; width: 3px; height: 100%; border-radius: 2px; background: rgb(var(--accent-cyan)); transform-origin: bottom;
+  animation: eq 1.1s ease-in-out infinite; }
+@keyframes eq { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+.music-range { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 4px; cursor: pointer;
+  background: linear-gradient(to right, rgb(var(--accent-cyan)) var(--fill, 30%), rgba(255, 255, 255, .18) var(--fill, 30%)); }
+.music-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: rgb(var(--text-primary));
+  box-shadow: 0 0 0 3px rgb(var(--accent-cyan) / .3); }
+.music-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: rgb(var(--text-primary)); box-shadow: 0 0 0 3px rgb(var(--accent-cyan) / .3); }
+.music-range::-moz-range-track { background: transparent; }

@@ -1,0 +1,217 @@
+// Original gentle Christmas lullaby, synthesised live with the Web Audio API (no audio files, no licensing).
+// Music-box melody + soft pad + warm bass + tiny sleigh bells + a little room reverb. C major, 76 BPM, 16 bars, looping.
+
+const BPM = 76;
+export const BEAT = 60 / BPM;
+export const BAR_SECONDS = BEAT * 4;
+
+const SEMI: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midi = (n: string) => 12 * (parseInt(n.slice(-1), 10) + 1) + SEMI[n[0]];
+const hz = (n: string) => 440 * Math.pow(2, (midi(n) - 69) / 12);
+
+type Chord = { bass: string; pad: string[]; spark: string[] };
+const CHORDS: Record<string, Chord> = {
+  C: { bass: 'C2', pad: ['C4', 'E4', 'G4'], spark: ['C6', 'E6', 'G6'] },
+  Am: { bass: 'A1', pad: ['A3', 'C4', 'E4'], spark: ['A5', 'C6', 'E6'] },
+  F: { bass: 'F2', pad: ['F3', 'A3', 'C4'], spark: ['F5', 'A5', 'C6'] },
+  G: { bass: 'G1', pad: ['G3', 'B3', 'D4'], spark: ['G5', 'B5', 'D6'] },
+  Em: { bass: 'E2', pad: ['E3', 'G3', 'B3'], spark: ['E5', 'G5', 'B5'] },
+};
+
+// [note, beats]. Every bar adds up to 4 beats; melody notes are chord tones or passing tones of the bar's chord.
+const BARS: { chord: keyof typeof CHORDS; mel: [string, number][] }[] = [
+  { chord: 'C', mel: [['G5', 1.5], ['E5', 0.5], ['C5', 1], ['E5', 1]] },
+  { chord: 'Am', mel: [['A5', 1.5], ['G5', 0.5], ['E5', 1], ['C5', 1]] },
+  { chord: 'F', mel: [['A5', 1], ['C6', 1], ['A5', 1], ['F5', 1]] },
+  { chord: 'G', mel: [['G5', 2], ['D5', 1], ['B4', 1]] },
+  { chord: 'C', mel: [['E5', 1.5], ['G5', 0.5], ['C6', 1], ['G5', 1]] },
+  { chord: 'Em', mel: [['B5', 1.5], ['G5', 0.5], ['E5', 1], ['G5', 1]] },
+  { chord: 'F', mel: [['F5', 1], ['A5', 1], ['C6', 1.5], ['A5', 0.5]] },
+  { chord: 'G', mel: [['B5', 2], ['G5', 1], ['D5', 1]] },
+  { chord: 'Am', mel: [['C6', 1], ['B5', 0.5], ['A5', 0.5], ['E5', 1], ['A5', 1]] },
+  { chord: 'F', mel: [['A5', 1.5], ['F5', 0.5], ['C5', 1], ['F5', 1]] },
+  { chord: 'C', mel: [['G5', 1], ['E5', 1], ['G5', 1], ['C6', 1]] },
+  { chord: 'G', mel: [['B5', 1.5], ['A5', 0.5], ['G5', 2]] },
+  { chord: 'F', mel: [['A5', 1], ['C6', 1], ['A5', 2]] },
+  { chord: 'G', mel: [['G5', 1], ['B5', 1], ['A5', 1], ['G5', 1]] },
+  { chord: 'C', mel: [['E5', 1], ['G5', 1], ['E5', 1], ['D5', 1]] },
+  { chord: 'C', mel: [['C5', 4]] },
+];
+export const BAR_COUNT = BARS.length;
+
+export type Graph = { bus: GainNode; out: GainNode; analyser: AnalyserNode };
+
+function impulse(ctx: BaseAudioContext, seconds = 2.6) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+  }
+  return buf;
+}
+
+export function createGraph(ctx: BaseAudioContext): Graph {
+  const bus = ctx.createGain();
+  const dry = ctx.createGain(); dry.gain.value = 0.8;
+  const verb = ctx.createConvolver(); verb.buffer = impulse(ctx);
+  const wet = ctx.createGain(); wet.gain.value = 0.34;
+  const out = ctx.createGain(); out.gain.value = 0;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -20; comp.knee.value = 24; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3;
+  const analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+  bus.connect(dry).connect(out);
+  bus.connect(verb).connect(wet).connect(out);
+  out.connect(comp).connect(analyser).connect(ctx.destination);
+  return { bus, out, analyser };
+}
+
+const noiseCache = new WeakMap<BaseAudioContext, AudioBuffer>();
+function noise(ctx: BaseAudioContext) {
+  let b = noiseCache.get(ctx);
+  if (!b) {
+    b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    noiseCache.set(ctx, b);
+  }
+  return b;
+}
+
+// Soft music-box bell: a pure tone plus two quiet partials, fast attack, long gentle decay.
+function bell(ctx: BaseAudioContext, g: Graph, f: number, t: number, dur: number, gain: number) {
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(gain, t + 0.006);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  env.connect(g.bus);
+  ([[1, 1], [2, 0.3], [4.1, 0.07]] as [number, number][]).forEach(([mult, amp]) => {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * mult;
+    const a = ctx.createGain(); a.gain.value = amp;
+    o.connect(a).connect(env);
+    o.start(t); o.stop(t + dur + 0.05);
+  });
+}
+
+function pad(ctx: BaseAudioContext, g: Graph, f: number, t: number, dur: number, gain: number) {
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(gain, t + 0.7);
+  env.gain.setValueAtTime(gain, t + dur - 0.5);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.9);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+  lp.connect(env).connect(g.bus);
+  [-5, 5].forEach((cents) => {
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = cents;
+    o.connect(lp); o.start(t); o.stop(t + dur + 1);
+  });
+}
+
+function jingle(ctx: BaseAudioContext, g: Graph, t: number, gain: number) {
+  [0, 0.065, 0.13].forEach((dt, i) => {
+    const src = ctx.createBufferSource(); src.buffer = noise(ctx);
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5200;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 8200; bp.Q.value = 1.4;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t + dt);
+    env.gain.exponentialRampToValueAtTime(gain * (1 - i * 0.25), t + dt + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.16);
+    src.connect(hp).connect(bp).connect(env).connect(g.bus);
+    src.start(t + dt, Math.random() * 0.5); src.stop(t + dt + 0.2);
+  });
+}
+
+export function scheduleBar(ctx: BaseAudioContext, g: Graph, barIndex: number, t: number) {
+  const bar = BARS[barIndex % BARS.length];
+  const chord = CHORDS[bar.chord];
+  const last = barIndex % BARS.length === BARS.length - 1;
+
+  // warm bass on beats 1 and 3
+  bell(ctx, g, hz(chord.bass), t, 2.2, 0.2);
+  if (!last) bell(ctx, g, hz(chord.bass), t + 2 * BEAT, 2.0, 0.13);
+  // pad
+  chord.pad.forEach((n) => pad(ctx, g, hz(n), t, BAR_SECONDS, 0.026));
+  // melody
+  let at = t;
+  bar.mel.forEach(([n, beats]) => {
+    bell(ctx, g, hz(n), at, Math.min(beats * BEAT + 1.3, 2.6), 0.2);
+    at += beats * BEAT;
+  });
+  // tiny sparkles on the off-beats
+  if (!last) [0.5, 1.5, 2.5, 3.5].forEach((b, i) => bell(ctx, g, hz(chord.spark[i % 3]), t + b * BEAT, 0.9, 0.045));
+  // sleigh bells on beat 3
+  if (!last) jingle(ctx, g, t + 2 * BEAT, 0.05);
+}
+
+/** Perceptual volume curve: slider 0..1 -> master gain. Default 0.4 is a soft background level. */
+export const gainFor = (v: number) => 1.5 * Math.pow(Math.max(0, Math.min(1, v)), 1.6);
+
+// ---------------- real-time player ----------------
+let ctx: AudioContext | null = null;
+let graph: Graph | null = null;
+let timer: ReturnType<typeof setInterval> | null = null;
+let bar = 0, next = 0, volume = 0.4, muted = false;
+
+export const isStarted = () => ctx !== null;
+
+function sync() {
+  if (!ctx || !graph) return;
+  const run = !muted && !document.hidden;
+  const now = ctx.currentTime;
+  if (run) {
+    ctx.resume().then(() => graph!.out.gain.setTargetAtTime(gainFor(volume), ctx!.currentTime, 0.25));
+  } else {
+    graph.out.gain.setTargetAtTime(0, now, 0.08);
+    setTimeout(() => { if (ctx && (muted || document.hidden)) ctx.suspend(); }, 450);
+  }
+}
+
+function tick() {
+  if (!ctx || !graph || ctx.state === 'closed') return;
+  while (next < ctx.currentTime + 1.5) {
+    scheduleBar(ctx, graph, bar, next);
+    next += BAR_SECONDS;
+    bar = (bar + 1) % BAR_COUNT;
+  }
+}
+
+/** Call from a user gesture (browsers block audio before the first click or key press). */
+export function startMusic(vol: number) {
+  if (ctx) return;
+  const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return;
+  volume = vol; muted = false;
+  ctx = new AC();
+  graph = createGraph(ctx);
+  const now = ctx.currentTime;
+  graph.out.gain.setValueAtTime(0, now);
+  graph.out.gain.linearRampToValueAtTime(gainFor(volume), now + 3); // slow fade-in
+  next = now + 0.25; bar = 0;
+  tick();
+  timer = setInterval(tick, 250);
+  document.addEventListener('visibilitychange', sync);
+}
+
+export function setMusicVolume(v: number) {
+  volume = v;
+  if (ctx && graph && !muted) graph.out.gain.setTargetAtTime(gainFor(v), ctx.currentTime, 0.1);
+}
+
+export function setMusicMuted(m: boolean) {
+  muted = m;
+  sync();
+}
+
+export function musicLevel(): number {
+  if (!graph) return 0;
+  const a = new Float32Array(graph.analyser.fftSize);
+  graph.analyser.getFloatTimeDomainData(a);
+  let s = 0; for (const x of a) s += x * x;
+  return Math.sqrt(s / a.length);
+}
+
+export function stopMusic() {
+  if (timer) clearInterval(timer);
+  document.removeEventListener('visibilitychange', sync);
+  ctx?.close(); ctx = null; graph = null; timer = null;
+}
