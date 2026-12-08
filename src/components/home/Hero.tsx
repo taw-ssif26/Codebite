@@ -2,12 +2,17 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Countdown } from './Countdown';
+import { LogoMark } from '@/components/common/Logo';
 import type { Notice } from '@/lib/types';
 
 export function Hero({ eyebrow, title, subtitle, eventDate, notices }: {
   eyebrow: string; title: string; subtitle: string; eventDate: string; notices: Notice[];
 }) {
   const words = title.split(' ');
+  // The first word is the event name and gets the tree mark riding inside it, where the "o" would
+  // be. Falls back to the plain word for names too short to hold a mark without crowding.
+  const lead = words[0] ?? '';
+  const hasMark = lead.length >= 3;
   return (
     <section className="relative mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-center px-5 pb-40 pt-28 sm:px-8">
       {notices.length > 0 && (
@@ -26,7 +31,15 @@ export function Hero({ eyebrow, title, subtitle, eventDate, notices }: {
           <span key={i} className="mr-[.18em] inline-block overflow-hidden align-bottom pb-[.08em]">
             <motion.span className="inline-block" initial={{ y: '110%' }} animate={{ y: 0 }}
               transition={{ delay: 1.7 + i * 0.09, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
-              {w}
+              {i === 0 && hasMark ? (
+                /* the mark takes the place of the first "o": CODEZY → C + tree + DEZY. The tree sits
+                   on the baseline with a slight dip, so its star peeks just above the caps. */
+                <span className="whitespace-nowrap">
+                  {lead[0]}
+                  <LogoMark className="mx-[.015em] inline-block h-[.88em] w-auto align-[-.06em]" />
+                  {lead.slice(2)}
+                </span>
+              ) : w}
             </motion.span>
           </span>
         ))}

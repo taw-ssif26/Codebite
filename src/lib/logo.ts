@@ -5,6 +5,20 @@ import { useEffect, useState } from 'react';
 export const LOGO_SRC = '/codezy-logo.svg';
 
 /**
+ * Trimmed lockups of LOGO_SRC, written by scripts/logo-variants.mjs. The source file is a square
+ * canvas with a wide logo floating in the middle, so it renders ~40% smaller than its CSS size.
+ * Use these for anything on screen; keep LOGO_SRC for the blend pass below.
+ */
+export const LOCKUP_SRC = '/codezy-lockup.svg';
+
+/**
+ * Square crop of the tree mark, cut from LOGO_SRC so the hero headline can wear the logo
+ * without the padding and wordmark the full lockup carries. Regenerate it if the logo changes
+ * (see REPO_MAP.md → "Logo").
+ */
+export const MARK_SRC = '/codezy-mark.svg';
+
+/**
  * If the logo has a white background (typical for a club logo), this converts it for dark screens:
  * the white becomes fully transparent and the dark parts become light, while brand colours keep their hue.
  * Logos that are already transparent are left exactly as they are.

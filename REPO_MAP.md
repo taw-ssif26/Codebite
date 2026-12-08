@@ -79,3 +79,15 @@ Functions: `admin_role()`, `is_admin()`, `is_super_admin()`, `is_student()`, `ge
 
 ## Server actions / routes
 `sendWelcomeEmail()`, `sendBroadcast(input)` · `GET /api/qr/[id]` · Pages listed above.
+
+## Logo
+`public/codezy-logo.svg` is the original 2160×2160 square with the wide lockup floating in the middle. Regenerate the cropped variants after replacing it:
+
+```bash
+node scripts/logo-variants.mjs
+```
+
+- `public/codezy-lockup.svg` — trimmed full logo (`LOCKUP_SRC`); used in `LabBadge`, `LoadingScreen`, `Preloader`
+- `public/codezy-mark.svg` — the tree alone, cropped square (`MARK_SRC`); used as the first "o" of the hero headline via `LogoMark`
+- `src/components/common/Logo.tsx` → `Logo` (full lockup + glow, optional `glow` prop for the halo inset) and `LogoMark` (em-sized, no blending pass)
+- The hero mark is sized at `.88em` and sits on the baseline with a `-.06em` dip, so the star clears the cap height. Both values are in `Hero.tsx` if the type size changes.
