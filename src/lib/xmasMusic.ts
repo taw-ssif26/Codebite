@@ -1,7 +1,8 @@
-// Original gentle Christmas lullaby, synthesised live with the Web Audio API (no audio files, no licensing).
-// Music-box melody + soft pad + warm bass + tiny sleigh bells + a little room reverb. C major, 76 BPM, 16 bars, looping.
+// Jingle Bells (public domain, 1857), synthesised live with the Web Audio API (no audio files, no licensing).
+// Music-box melody + soft pad + warm bass + sleigh bells on every off-beat + a little room reverb.
+// C major, 116 BPM, 16 bars (verse 8 + chorus 8), looping.
 
-const BPM = 76;
+const BPM = 116;
 export const BEAT = 60 / BPM;
 export const BAR_SECONDS = BEAT * 4;
 
@@ -16,26 +17,31 @@ const CHORDS: Record<string, Chord> = {
   F: { bass: 'F2', pad: ['F3', 'A3', 'C4'], spark: ['F5', 'A5', 'C6'] },
   G: { bass: 'G1', pad: ['G3', 'B3', 'D4'], spark: ['G5', 'B5', 'D6'] },
   Em: { bass: 'E2', pad: ['E3', 'G3', 'B3'], spark: ['E5', 'G5', 'B5'] },
+  D: { bass: 'D2', pad: ['D3', 'F#3', 'A3'], spark: ['D5', 'F#5', 'A5'] },
 };
 
-// [note, beats]. Every bar adds up to 4 beats; melody notes are chord tones or passing tones of the bar's chord.
+// [note, beats]. Every bar adds up to 4 beats.
+// Verse: "Jingle bells, jingle bells, jingle all the way / Oh what fun it is to ride in a one-horse open sleigh"
+// Chorus: the same tune an octave up with an answering phrase, so the loop has a lift.
 const BARS: { chord: keyof typeof CHORDS; mel: [string, number][] }[] = [
-  { chord: 'C', mel: [['G5', 1.5], ['E5', 0.5], ['C5', 1], ['E5', 1]] },
-  { chord: 'Am', mel: [['A5', 1.5], ['G5', 0.5], ['E5', 1], ['C5', 1]] },
-  { chord: 'F', mel: [['A5', 1], ['C6', 1], ['A5', 1], ['F5', 1]] },
-  { chord: 'G', mel: [['G5', 2], ['D5', 1], ['B4', 1]] },
-  { chord: 'C', mel: [['E5', 1.5], ['G5', 0.5], ['C6', 1], ['G5', 1]] },
-  { chord: 'Em', mel: [['B5', 1.5], ['G5', 0.5], ['E5', 1], ['G5', 1]] },
-  { chord: 'F', mel: [['F5', 1], ['A5', 1], ['C6', 1.5], ['A5', 0.5]] },
-  { chord: 'G', mel: [['B5', 2], ['G5', 1], ['D5', 1]] },
-  { chord: 'Am', mel: [['C6', 1], ['B5', 0.5], ['A5', 0.5], ['E5', 1], ['A5', 1]] },
-  { chord: 'F', mel: [['A5', 1.5], ['F5', 0.5], ['C5', 1], ['F5', 1]] },
-  { chord: 'C', mel: [['G5', 1], ['E5', 1], ['G5', 1], ['C6', 1]] },
-  { chord: 'G', mel: [['B5', 1.5], ['A5', 0.5], ['G5', 2]] },
-  { chord: 'F', mel: [['A5', 1], ['C6', 1], ['A5', 2]] },
-  { chord: 'G', mel: [['G5', 1], ['B5', 1], ['A5', 1], ['G5', 1]] },
-  { chord: 'C', mel: [['E5', 1], ['G5', 1], ['E5', 1], ['D5', 1]] },
+  // verse (bars 1-8)
+  { chord: 'C', mel: [['E5', 1], ['E5', 1], ['E5', 2]] },
+  { chord: 'C', mel: [['E5', 1], ['E5', 1], ['E5', 2]] },
+  { chord: 'C', mel: [['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5]] },
+  { chord: 'G', mel: [['E5', 4]] },
+  { chord: 'C', mel: [['F5', 1], ['F5', 1], ['F5', 1], ['F5', 1]] },
+  { chord: 'C', mel: [['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5]] },
+  { chord: 'D', mel: [['E5', 1], ['G5', 1], ['G5', 0.5], ['F5', 0.5], ['D5', 1]] },
   { chord: 'C', mel: [['C5', 4]] },
+  // chorus (bars 9-16)
+  { chord: 'C', mel: [['G5', 1], ['G5', 1], ['G5', 2]] },
+  { chord: 'C', mel: [['G5', 1], ['G5', 1], ['G5', 2]] },
+  { chord: 'C', mel: [['G5', 1], ['B5', 1], ['D5', 1.5], ['E5', 0.5]] },
+  { chord: 'G', mel: [['F5', 4]] },
+  { chord: 'C', mel: [['A5', 1], ['A5', 1], ['A5', 1], ['A5', 1]] },
+  { chord: 'C', mel: [['A5', 1], ['G5', 1], ['G5', 1], ['G5', 0.5], ['G5', 0.5]] },
+  { chord: 'D', mel: [['G5', 1], ['A5', 1], ['B5', 1], ['A5', 0.5], ['G5', 0.5]] },
+  { chord: 'C', mel: [['C6', 4]] },
 ];
 export const BAR_COUNT = BARS.length;
 
@@ -126,21 +132,27 @@ export function scheduleBar(ctx: BaseAudioContext, g: Graph, barIndex: number, t
   const chord = CHORDS[bar.chord];
   const last = barIndex % BARS.length === BARS.length - 1;
 
-  // warm bass on beats 1 and 3
-  bell(ctx, g, hz(chord.bass), t, 2.2, 0.2);
-  if (!last) bell(ctx, g, hz(chord.bass), t + 2 * BEAT, 2.0, 0.13);
+  // warm bass on beats 1 and 3, with a lighter pickup on 4 to keep the sleigh moving
+  bell(ctx, g, hz(chord.bass), t, 1.7, 0.2);
+  if (!last) {
+    bell(ctx, g, hz(chord.bass), t + 2 * BEAT, 1.5, 0.13);
+    bell(ctx, g, hz(chord.bass), t + 3 * BEAT, 0.9, 0.07);
+  }
   // pad
-  chord.pad.forEach((n) => pad(ctx, g, hz(n), t, BAR_SECONDS, 0.026));
-  // melody
+  chord.pad.forEach((n) => pad(ctx, g, hz(n), t, BAR_SECONDS, 0.024));
+  // melody: shorter tail than the old lullaby, since the tune now moves at 116 BPM
   let at = t;
   bar.mel.forEach(([n, beats]) => {
-    bell(ctx, g, hz(n), at, Math.min(beats * BEAT + 1.3, 2.6), 0.2);
+    bell(ctx, g, hz(n), at, Math.min(beats * BEAT + 0.75, 1.8), 0.21);
     at += beats * BEAT;
   });
   // tiny sparkles on the off-beats
-  if (!last) [0.5, 1.5, 2.5, 3.5].forEach((b, i) => bell(ctx, g, hz(chord.spark[i % 3]), t + b * BEAT, 0.9, 0.045));
-  // sleigh bells on beat 3
-  if (!last) jingle(ctx, g, t + 2 * BEAT, 0.05);
+  if (!last) [0.5, 1.5, 2.5, 3.5].forEach((b, i) => bell(ctx, g, hz(chord.spark[i % 3]), t + b * BEAT, 0.8, 0.04));
+  // sleigh bells: the whole point of the tune, so they land on every beat with a lighter off-beat flick
+  if (!last) {
+    [0, 1, 2, 3].forEach((b) => jingle(ctx, g, t + b * BEAT, b === 0 || b === 2 ? 0.1 : 0.07));
+    [0.5, 1.5, 2.5, 3.5].forEach((b) => jingle(ctx, g, t + b * BEAT, 0.035));
+  }
 }
 
 /** Perceptual volume curve: slider 0..1 -> master gain. Default 0.4 is a soft background level. */
