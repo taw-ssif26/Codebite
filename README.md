@@ -46,7 +46,7 @@ Import the repo, add the five env vars from `.env.example` (set `NEXT_PUBLIC_SIT
 - Fonts (Syne, Plus Jakarta Sans, JetBrains Mono) are self-hosted through `@fontsource-variable/*`.
 
 ## Background music
-- **Jingle Bells** (public domain, 1857) — music-box melody over a soft pad and warm bass, with sleigh bells on every beat. Generated live in the browser with the Web Audio API at 116 BPM: verse 8 bars then the chorus an octave up, looping. There are no audio files and no licensing to worry about. Code: `src/lib/xmasMusic.ts`; controls: `src/components/common/MusicControl.tsx`.
+- **Jingle Bells** (public domain, 1857) — music-box melody over a soft pad and warm bass, with sleigh bells on every beat and a light synthesised kit (kick, soft snare, closed hats, tambourine in the chorus, sixteenth-note fill into the loop). Generated live in the browser with the Web Audio API at 116 BPM: verse 8 bars then the chorus an octave up, looping. There are no audio files and no licensing to worry about. Code: `src/lib/xmasMusic.ts`; controls: `src/components/common/MusicControl.tsx`.
 - Browsers block audio until the visitor interacts, so the music starts (with a 3-second fade-in) on the first click, tap or key press. An orange dot on the speaker shows it is waiting.
 - Top-right control: mute button and volume slider. Default volume is 40% (soft background). The choice is remembered per visitor, and the music pauses when the tab is hidden.
 - To change the volume curve or default, edit `gainFor` in `src/lib/xmasMusic.ts` and `DEFAULT_VOLUME` in `MusicControl.tsx`.

@@ -1,5 +1,6 @@
 // Jingle Bells (public domain, 1857), synthesised live with the Web Audio API (no audio files, no licensing).
-// Music-box melody + soft pad + warm bass + sleigh bells on every off-beat + a little room reverb.
+// Music-box melody + soft pad + warm bass + a light percussion kit (kick, soft snare, closed hat,
+// sleigh bells, the odd tambourine) + a little room reverb.
 // C major, 132 BPM, 16 bars (verse 8 + chorus 8), looping.
 
 const BPM = 132;
@@ -127,10 +128,76 @@ function jingle(ctx: BaseAudioContext, g: Graph, t: number, gain: number) {
   });
 }
 
+// ---------------- percussion kit ----------------
+// All synthesised: a sine with a fast downward pitch sweep is a convincing kick; noise through a
+// filter is a snare, hat or tambourine. Kept quiet — this sits under the melody, not in front of it.
+
+/** Soft kick: pitch drops from ~150 Hz to 46 Hz in 80 ms, then a short body decay. */
+function kick(ctx: BaseAudioContext, g: Graph, t: number, gain: number) {
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(gain, t + 0.005);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+  const o = ctx.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(150, t);
+  o.frequency.exponentialRampToValueAtTime(46, t + 0.08);
+  const body = ctx.createBiquadFilter(); body.type = 'lowpass'; body.frequency.value = 320;
+  o.connect(body).connect(env).connect(g.bus);
+  o.start(t); o.stop(t + 0.3);
+}
+
+/** Brush-style snare: bandpassed noise for the rattle plus a short 185 Hz tone for the drum body. */
+function snare(ctx: BaseAudioContext, g: Graph, t: number, gain: number) {
+  const src = ctx.createBufferSource(); src.buffer = noise(ctx);
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 0.8;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(gain, t + 0.004);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+  src.connect(bp).connect(env).connect(g.bus);
+  src.start(t, Math.random() * 0.4); src.stop(t + 0.2);
+
+  const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(185, t);
+  const oe = ctx.createGain();
+  oe.gain.setValueAtTime(0.0001, t);
+  oe.gain.exponentialRampToValueAtTime(gain * 0.55, t + 0.004);
+  oe.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+  o.connect(oe).connect(g.bus);
+  o.start(t); o.stop(t + 0.12);
+}
+
+/** Closed hi-hat: high-passed noise with a very short decay. */
+function hat(ctx: BaseAudioContext, g: Graph, t: number, gain: number, decay = 0.045) {
+  const src = ctx.createBufferSource(); src.buffer = noise(ctx);
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7800;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(gain, t + 0.002);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  src.connect(hp).connect(env).connect(g.bus);
+  src.start(t, Math.random() * 0.5); src.stop(t + decay + 0.05);
+}
+
+/** Tambourine: a couple of bandpassed noise bursts a few milliseconds apart, brighter than a hat. */
+function tambourine(ctx: BaseAudioContext, g: Graph, t: number, gain: number) {
+  [0, 0.018].forEach((dt, i) => {
+    const src = ctx.createBufferSource(); src.buffer = noise(ctx);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 6400; bp.Q.value = 1.1;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4200;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t + dt);
+    env.gain.exponentialRampToValueAtTime(gain * (1 - i * 0.4), t + dt + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.11);
+    src.connect(bp).connect(hp).connect(env).connect(g.bus);
+    src.start(t + dt, Math.random() * 0.5); src.stop(t + dt + 0.14);
+  });
+}
+
 export function scheduleBar(ctx: BaseAudioContext, g: Graph, barIndex: number, t: number) {
   const bar = BARS[barIndex % BARS.length];
   const chord = CHORDS[bar.chord];
-  const last = barIndex % BARS.length === BARS.length - 1;
+  const idx = barIndex % BARS.length;
+  const last = idx === BARS.length - 1;
 
   // warm bass on beats 1 and 3, with a lighter pickup on 4 to keep the sleigh moving
   bell(ctx, g, hz(chord.bass), t, 1.7, 0.2);
@@ -152,6 +219,29 @@ export function scheduleBar(ctx: BaseAudioContext, g: Graph, barIndex: number, t
   if (!last) {
     [0, 1, 2, 3].forEach((b) => jingle(ctx, g, t + b * BEAT, b === 0 || b === 2 ? 0.1 : 0.07));
     [0.5, 1.5, 2.5, 3.5].forEach((b) => jingle(ctx, g, t + b * BEAT, 0.035));
+  }
+
+  // ---- kit ----
+  // Four-on-the-floor kick to give the sleigh a pulse.
+  [0, 1, 2, 3].forEach((b) => kick(ctx, g, t + b * BEAT, 0.17));
+  // Soft snare on 2 and 4, with a ghost note before beat 4 to keep it from sounding mechanical.
+  snare(ctx, g, t + 1 * BEAT, 0.075);
+  snare(ctx, g, t + 3 * BEAT, 0.085);
+  snare(ctx, g, t + 3.5 * BEAT, 0.035);
+  // Closed hats on the eighths, accented on the beat.
+  [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].forEach((b) =>
+    hat(ctx, g, t + b * BEAT, Number.isInteger(b) ? 0.032 : 0.018));
+  // Tambourine opens the chorus (bars 9-16) and the odd bar of the verse, a touch on beat 3.
+  const inChorus = idx >= 8;
+  if (!last) {
+    tambourine(ctx, g, t + 2 * BEAT, inChorus ? 0.05 : 0.032);
+    if (inChorus) tambourine(ctx, g, t + 3.5 * BEAT, 0.03);
+  }
+
+  // Drum fill into the loop turn: sixteenth-note snares across beat 4 of the final bar.
+  if (last) {
+    [3, 3.25, 3.5, 3.75].forEach((b, i) => snare(ctx, g, t + b * BEAT, 0.045 + i * 0.015));
+    hat(ctx, g, t + 3.75 * BEAT, 0.03, 0.09);
   }
 }
 
