@@ -7,12 +7,13 @@ import { createClient } from '@/lib/supabase/client';
 import { ambCodeError, normalizeAmbCode } from '@/lib/ambassadors';
 import { PhotoCropper } from '@/components/register/PhotoCropper';
 import { OtpVerify } from '@/components/auth/OtpVerify';
+import { passwordError } from '@/lib/password';
 
 type Form = {
   full_name: string; institution: string; department: string; phone: string; email: string;
-  bio: string; amb_code: string; consent: boolean;
+  bio: string; amb_code: string; consent: boolean; password: string; password_confirm: string;
 };
-const EMPTY: Form = { full_name: '', institution: '', department: '', phone: '', email: '', bio: '', amb_code: '', consent: false };
+const EMPTY: Form = { full_name: '', institution: '', department: '', phone: '', email: '', bio: '', amb_code: '', consent: false, password: '', password_confirm: '' };
 const STEPS = ['identity', 'campus', 'photo', 'verify'] as const;
 type Step = (typeof STEPS)[number];
 
@@ -32,6 +33,8 @@ function validate(step: Step, f: Form, hasPhoto: boolean): Record<string, string
     if (f.full_name.trim().length < 2) e.full_name = 'Enter your full name.';
     if (!phoneRe.test(f.phone.trim())) e.phone = 'Enter a valid phone number (7–15 digits).';
     if (!emailRe.test(f.email.trim())) e.email = 'Enter a valid email address.';
+    const pw = passwordError(f.password, f.password_confirm);
+    if (pw) e.password = pw;
   }
   if (step === 'campus') {
     if (f.institution.trim().length < 2) e.institution = 'Enter your institution name.';
@@ -94,6 +97,8 @@ export function AmbassadorRegisterFlow() {
     const { data } = await sb.auth.getUser();
     const user = data.user;
     if (!user || !user.email) { setFatal('Your session expired. Please verify your email again.'); setStage('consent'); return; }
+    const pwSet = await sb.auth.updateUser({ password: f.password });
+    if (pwSet.error) { setFatal(`Could not save your password: ${pwSet.error.message}`); setStage('consent'); return; }
     const path = `${user.id}/photo.jpg`;
     const up = await sb.storage.from('ambassadors').upload(path, photo!, { upsert: true, contentType: 'image/jpeg' });
     if (up.error) { setFatal(`Photo upload failed: ${up.error.message}`); setStage('otp'); return; }
@@ -134,6 +139,8 @@ export function AmbassadorRegisterFlow() {
             <div><label className="micro mb-2 block">Full name</label><input className="input" value={f.full_name} onChange={(e) => set('full_name', e.target.value)} autoComplete="name" />{err('full_name')}</div>
             <div><label className="micro mb-2 block">Phone number</label><input className="input" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} autoComplete="tel" placeholder="+880 1XXX-XXXXXX" />{err('phone')}</div>
             <div><label className="micro mb-2 block">Email address</label><input className="input" type="email" value={f.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" />{err('email')}</div>
+            <div><label className="micro mb-2 block">Choose a password</label><input className="input" type="password" value={f.password} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" placeholder="At least 8 characters" />{err('password')}</div>
+            <div><label className="micro mb-2 block">Confirm password</label><input className="input" type="password" value={f.password_confirm} onChange={(e) => set('password_confirm', e.target.value)} autoComplete="new-password" />{err('password_confirm')}</div>
           </>)}
 
           {step === 'campus' && (<>

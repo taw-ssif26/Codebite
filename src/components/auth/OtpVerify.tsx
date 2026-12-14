@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
-/** Email one-time-code step shared by /login and /register. */
-export function OtpVerify({ email, onVerified, autoSend = true }: { email: string; onVerified: () => void; autoSend?: boolean }) {
+/** Email one-time-code step: verifies email at sign-up and powers password recovery on /login. */
+export function OtpVerify({ email, onVerified, autoSend = true, createUser = true }: { email: string; onVerified: () => void; autoSend?: boolean; createUser?: boolean }) {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,7 +18,7 @@ export function OtpVerify({ email, onVerified, autoSend = true }: { email: strin
 
   async function send() {
     setBusy(true); setError('');
-    const { error } = await createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    const { error } = await createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: createUser } });
     setBusy(false);
     if (error) { setError(error.message); return; }
     setSent(true); setCooldown(30);
