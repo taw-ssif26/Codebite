@@ -11,6 +11,9 @@ export const LOGO_SRC = '/codezy-logo.svg';
  */
 export const LOCKUP_SRC = '/codezy-lockup.svg';
 
+/** Same lockup with the dark wordmark lifted for dark glass. Used by the navbar only (see public/codezy-lockup-night.svg). */
+export const LOCKUP_NIGHT_SRC = '/codezy-lockup-night.svg';
+
 /**
  * Square crop of the tree mark, cut from LOGO_SRC so the hero headline can wear the logo
  * without the padding and wordmark the full lockup carries. Regenerate it if the logo changes
