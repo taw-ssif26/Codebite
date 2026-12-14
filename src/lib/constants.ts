@@ -29,6 +29,7 @@ export const NAV = [
   { n: '04', label: 'SEGMENTS', href: '/segments' },
   { n: '05', label: 'VAULT', href: '/vault' },
   { n: '06', label: 'DISPATCHES', href: '/dispatches' },
+  { n: '07', label: 'AMBASSADORS', href: '/ambassador' },
 ];
 
 export const gradeLabel = (v?: string | null) => GRADES.find((g) => g.value === v)?.label ?? v ?? '';

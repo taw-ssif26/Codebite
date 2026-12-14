@@ -24,6 +24,19 @@ export default async function Home() {
           <Link href="/mentors" className="btn-ghost">Meet the mentors</Link>
           <Link href="/academy" className="btn-ghost">About Codezy Academy</Link>
         </div>
+
+        <div className="glass mt-10 flex flex-col items-start gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div>
+            <p className="micro mb-2">Campus ambassadors</p>
+            <p className="display text-2xl sm:text-3xl">Bring CodeBite to your campus</p>
+            <p className="mt-2 max-w-xl text-silver">Students across school, college and university are representing CodeBite — see who they are, who is leading, and apply to join them.</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link href="/ambassador/directory" className="btn-ghost !py-2">Meet the ambassadors</Link>
+              <Link href="/ambassador/leaderboard" className="btn-ghost !py-2">Leaderboard</Link>
+            </div>
+          </div>
+          <Link href="/ambassador/register" className="btn-primary shrink-0">Register as an ambassador</Link>
+        </div>
       </section>
     </>
   );
