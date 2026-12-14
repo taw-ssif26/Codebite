@@ -1,8 +1,8 @@
 // Jingle Bells (public domain, 1857), synthesised live with the Web Audio API (no audio files, no licensing).
 // Music-box melody + soft pad + warm bass + sleigh bells on every off-beat + a little room reverb.
-// C major, 116 BPM, 16 bars (verse 8 + chorus 8), looping.
+// C major, 132 BPM, 16 bars (verse 8 + chorus 8), looping.
 
-const BPM = 116;
+const BPM = 132;
 export const BEAT = 60 / BPM;
 export const BAR_SECONDS = BEAT * 4;
 
@@ -140,7 +140,7 @@ export function scheduleBar(ctx: BaseAudioContext, g: Graph, barIndex: number, t
   }
   // pad
   chord.pad.forEach((n) => pad(ctx, g, hz(n), t, BAR_SECONDS, 0.024));
-  // melody: shorter tail than the old lullaby, since the tune now moves at 116 BPM
+  // melody: shorter tail than the old lullaby, since the tune now moves at 132 BPM
   let at = t;
   bar.mel.forEach(([n, beats]) => {
     bell(ctx, g, hz(n), at, Math.min(beats * BEAT + 0.75, 1.8), 0.21);
