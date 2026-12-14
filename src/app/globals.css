@@ -210,3 +210,15 @@ body {
   box-shadow: 0 0 0 3px rgb(var(--accent-cyan) / .3); }
 .music-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: rgb(var(--text-primary)); box-shadow: 0 0 0 3px rgb(var(--accent-cyan) / .3); }
 .music-range::-moz-range-track { background: transparent; }
+
+/* ---------- Ambassador leaderboard podium ---------- */
+.pod { isolation: isolate; }
+.pod-gold { box-shadow: 0 0 0 1px rgb(var(--accent-amber) / .35), 0 24px 60px -24px rgb(var(--accent-amber) / .55); }
+.pod-silver { box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 18px 44px -22px rgb(255 255 255 / .22); }
+.pod-bronze { box-shadow: 0 0 0 1px rgb(var(--accent-brand-1) / .28), 0 18px 44px -22px rgb(var(--accent-brand-1) / .45); }
+.pod-sheen { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit;
+  background: radial-gradient(ellipse 70% 50% at 50% 0%, rgb(var(--accent-amber) / .18), transparent 70%); }
+.pod-sheen::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .14), transparent); transform: skewX(-18deg);
+  animation: badge-sheen 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .pod-sheen::after { animation: none; opacity: 0; } }

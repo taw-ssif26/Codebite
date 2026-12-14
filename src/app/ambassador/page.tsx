@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { PageShell } from '@/components/common/PageShell';
 import { createClient } from '@/lib/supabase/server';
 import { ambPhotoUrl, initials } from '@/lib/ambassadors';
+import { LeaderboardBoard } from '@/components/ambassador/LeaderboardBoard';
 import type { PublicAmbassador } from '@/lib/types';
 
 export const revalidate = 0;
@@ -17,7 +18,6 @@ export default async function AmbassadorHub() {
     const { data } = await sb.rpc('get_public_ambassadors');
     rows = (data as PublicAmbassador[]) ?? [];
   }
-  const top = rows.slice(0, 3);
   const totalStudents = rows.reduce((sum, a) => sum + Number(a.students_count ?? 0), 0);
 
   return (
@@ -69,26 +69,9 @@ export default async function AmbassadorHub() {
               <h2 id="amb-top" className="display text-2xl sm:text-3xl">Leaderboard</h2>
               <Link href="/ambassador/leaderboard" className="micro hover:text-snow">View all →</Link>
             </div>
-            <ol className="mt-5 grid gap-4 sm:grid-cols-3">
-              {top.map((a, i) => {
-                const photo = ambPhotoUrl(a.photo_path);
-                return (
-                  <li key={a.id} className={`glass flex flex-col items-center p-6 text-center ${i === 0 ? 'ring-1 ring-sunlight/50' : ''}`}>
-                    <span className="micro tnum mb-3">{i === 0 ? 'Gold' : i === 1 ? 'Silver' : 'Bronze'} · #{i + 1}</span>
-                    {photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photo} alt={a.full_name} className="h-20 w-20 rounded-full object-cover ring-2 ring-white/20" />
-                    ) : (
-                      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-semibold text-silver ring-2 ring-white/20" aria-hidden>{initials(a.full_name)}</span>
-                    )}
-                    <p className="mt-3 font-semibold text-snow">{a.full_name}</p>
-                    <p className="text-sm text-silver">{a.institution}</p>
-                    <p className="tnum mt-3 text-2xl text-glacial">{a.students_count}</p>
-                    <p className="micro">students</p>
-                  </li>
-                );
-              })}
-            </ol>
+            <div className="mt-5">
+              <LeaderboardBoard rows={rows} compact />
+            </div>
           </section>
         </>
       )}

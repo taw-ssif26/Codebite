@@ -133,6 +133,14 @@ $$;
 grant execute on function public.get_public_ambassadors() to anon, authenticated;
 
 -- Resolve a referral code -> ambassador id. Used by the student registration run.
+-- Is a volunteer referral code already used by anyone (any status)? Used by the
+-- registration form to warn before submitting; the unique index is the real guard.
+create or replace function public.amb_code_taken(code text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.ambassadors where amb_code = upper(trim($1)));
+$$;
+grant execute on function public.amb_code_taken(text) to anon, authenticated;
+
 create or replace function public.ambassador_for_code(code text)
 returns uuid language sql stable security definer set search_path = public as $$
   select id from public.ambassadors

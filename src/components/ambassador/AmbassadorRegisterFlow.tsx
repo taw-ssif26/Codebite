@@ -4,20 +4,21 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { createClient } from '@/lib/supabase/client';
+import { ambCodeError, normalizeAmbCode } from '@/lib/ambassadors';
 import { PhotoCropper } from '@/components/register/PhotoCropper';
 import { OtpVerify } from '@/components/auth/OtpVerify';
 
 type Form = {
   full_name: string; institution: string; department: string; phone: string; email: string;
-  bio: string; consent: boolean;
+  bio: string; amb_code: string; consent: boolean;
 };
-const EMPTY: Form = { full_name: '', institution: '', department: '', phone: '', email: '', bio: '', consent: false };
+const EMPTY: Form = { full_name: '', institution: '', department: '', phone: '', email: '', bio: '', amb_code: '', consent: false };
 const STEPS = ['identity', 'campus', 'photo', 'verify'] as const;
 type Step = (typeof STEPS)[number];
 
 const COPY: Record<Step, [string, string]> = {
   identity: ['Who are you?', 'Your name, phone and email — the same details we will use to reach you.'],
-  campus: ['Where are you based?', 'Your institution, department and a short line about why you want to represent CodeBite.'],
+  campus: ['Where are you based?', 'Your institution, department, your own referral code and a short line about why you want to represent CodeBite.'],
   photo: ['Your ambassador photo', 'Mandatory. This appears on the public ambassadors page and in the leaderboard.'],
   verify: ['Verify your email', 'One last step — then an admin reviews your application.'],
 };
@@ -34,6 +35,8 @@ function validate(step: Step, f: Form, hasPhoto: boolean): Record<string, string
   }
   if (step === 'campus') {
     if (f.institution.trim().length < 2) e.institution = 'Enter your institution name.';
+    const codeErr = ambCodeError(f.amb_code);
+    if (codeErr) e.amb_code = codeErr;
   }
   if (step === 'photo' && !hasPhoto) e.photo = 'An ambassador photo is required.';
   if (step === 'verify' && !f.consent) e.consent = 'You need to agree before continuing.';
@@ -49,6 +52,8 @@ export function AmbassadorRegisterFlow() {
   const [stage, setStage] = useState<'consent' | 'otp' | 'saving'>('consent');
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [fatal, setFatal] = useState('');
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [codeTaken, setCodeTaken] = useState('');
 
   const step = STEPS[i];
   const copy = COPY[step];
@@ -59,7 +64,24 @@ export function AmbassadorRegisterFlow() {
     createClient().auth.getUser().then(({ data }) => setSessionEmail(data.user?.email ?? null));
   }, [step]);
 
+  async function checkCode() {
+    const code = normalizeAmbCode(f.amb_code);
+    setCodeTaken('');
+    if (ambCodeError(code)) return;
+    setCodeBusy(true);
+    try {
+      const sb = createClient();
+      const { data } = await sb.rpc('amb_code_taken', { code });
+      if (data === true) setCodeTaken('That code is already taken. Try another.');
+    } catch {
+      /* Network hiccup: the unique index still rejects it on submit. */
+    } finally {
+      setCodeBusy(false);
+    }
+  }
+
   function next() {
+    if (step === 'campus' && codeTaken) { setErrors({ amb_code: codeTaken }); return; }
     const e = validate(step, f, Boolean(photo));
     setErrors(e);
     if (Object.keys(e).length) return;
@@ -77,11 +99,13 @@ export function AmbassadorRegisterFlow() {
     if (up.error) { setFatal(`Photo upload failed: ${up.error.message}`); setStage('otp'); return; }
     const { error } = await sb.from('ambassadors').insert({
       user_id: user.id, email: user.email, full_name: f.full_name.trim(), institution: f.institution.trim(),
-      department: f.department.trim(), phone: f.phone.trim(), bio: f.bio.trim(), photo_path: path, consent: true,
+      department: f.department.trim(), phone: f.phone.trim(), bio: f.bio.trim(), photo_path: path,
+      amb_code: normalizeAmbCode(f.amb_code), consent: true,
     });
     if (error) {
+      const codeClash = error.code === '23505' && (error.message.includes('amb_code') || error.details?.includes('amb_code'));
       setFatal(error.code === '23505'
-        ? 'This email is already registered as an ambassador. Log in to open your dashboard.'
+        ? (codeClash ? 'That referral code is already taken. Go back and pick another.' : 'This email is already registered as an ambassador. Log in to open your dashboard.')
         : `Could not save your application: ${error.message}`);
       setStage('otp'); return;
     }
@@ -114,6 +138,22 @@ export function AmbassadorRegisterFlow() {
 
           {step === 'campus' && (<>
             <div><label className="micro mb-2 block">Institution name</label><input className="input" value={f.institution} onChange={(e) => set('institution', e.target.value)} placeholder="School, college or university" />{err('institution')}</div>
+            <div>
+              <label htmlFor="amb-code" className="micro mb-2 block">Your referral code</label>
+              <div className="flex items-stretch">
+                <span className="tnum flex items-center rounded-l-xl border border-r-0 border-white/15 bg-white/5 px-3 font-mono text-sm text-silver" aria-hidden>CA-</span>
+                <input
+                  id="amb-code" className="input rounded-l-none font-mono uppercase tracking-wider" value={f.amb_code.replace(/^CA-/, '')}
+                  onChange={(e) => { set('amb_code', normalizeAmbCode(e.target.value)); setCodeTaken(''); }}
+                  onBlur={checkCode} placeholder="K7M3" autoCapitalize="characters" spellCheck={false} maxLength={8}
+                />
+              </div>
+              <p className="mt-2 text-sm text-silver">
+                Students use this to credit you when they register — <span className="break-all font-mono text-glacial">/register?ref=CA-{f.amb_code.replace(/^CA-/, '') || 'K7M3'}</span>. 4–8 letters or digits.
+              </p>
+              {codeBusy && <p className="micro mt-1">Checking availability…</p>}
+              {(codeTaken || errors.amb_code) && <p role="alert" className="mt-1 text-sm text-sunlight">{errors.amb_code || codeTaken}</p>}
+            </div>
             <div><label className="micro mb-2 block">Department / year (optional)</label><input className="input" value={f.department} onChange={(e) => set('department', e.target.value)} placeholder="e.g. CSE, 2nd year" /></div>
             <div><label className="micro mb-2 block">Why you want to represent CodeBite (optional)</label><textarea className="input min-h-24" value={f.bio} onChange={(e) => set('bio', e.target.value)} /></div>
           </>)}
