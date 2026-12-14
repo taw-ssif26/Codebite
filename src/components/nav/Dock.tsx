@@ -27,10 +27,10 @@ function DockItem({ n, label, href, active, onShow, onHide }: {
       onPointerLeave={() => { reset(); onHide(); }}>
       <Link ref={ref} href={href} aria-label={`${n} ${label}`} aria-current={active ? 'page' : undefined}
         onFocus={() => onShow(ref.current!, n, label)} onBlur={onHide} onClick={onHide}
-        className="relative flex items-center gap-2 rounded-full px-3 py-2">
+        className="relative flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-2">
         {active && <motion.span layoutId="dock-active" className="absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/15" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
         <span className={`tnum relative text-[.7rem] ${active ? 'text-glacial' : 'text-silver'}`}>{n}</span>
-        {active && <motion.span initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} className="micro relative hidden !text-snow sm:inline">{`// ${label}`}</motion.span>}
+        {active && <motion.span initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} className="micro relative hidden !text-snow xl:inline">{`// ${label}`}</motion.span>}
       </Link>
     </motion.div>
   );
@@ -42,6 +42,10 @@ export function Dock({ registered, isAdmin, isAmbassador }: { registered: boolea
   const wrap = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<Tip>(null);
   if (path.startsWith('/admin')) return null;
+  // Any of the three account types counts as signed in for the dock's purposes.
+  const signedIn = registered || isAdmin || isAmbassador;
+  const studentHref = registered ? '/profile' : isAmbassador ? '/ambassador/dashboard' : '/admin';
+  const accountShort = registered ? 'Pass' : isAmbassador ? 'Amb' : 'Admin';
   const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   const current = NAV.find((i) => isActive(i.href));
 
@@ -55,8 +59,8 @@ export function Dock({ registered, isAdmin, isAmbassador }: { registered: boolea
 
   return (
     <nav aria-label="Primary" className="fixed inset-x-0 bottom-3 z-50 flex flex-col items-center gap-2 px-2 sm:bottom-5">
-      {current && <p className="micro tnum sm:hidden">{current.n} // {current.label}</p>}
-      <div ref={wrap} className="relative max-w-full">
+      {current && <p className="micro tnum lg:hidden">{current.n} // {current.label}</p>}
+      <div ref={wrap} className="relative flex max-w-full justify-center">
         {/* Hover bubble: sweeps horizontally between items (spring) and pops up above the hovered one. */}
         <AnimatePresence>
           {tip && (
@@ -75,18 +79,30 @@ export function Dock({ registered, isAdmin, isAmbassador }: { registered: boolea
           )}
         </AnimatePresence>
 
-        <motion.div layout className="glass flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1.5">
+        <motion.div layout className="glass flex max-w-[calc(100vw-1rem)] flex-wrap items-center justify-center gap-0.5 rounded-[28px] p-1.5 lg:!max-w-5xl">
           {NAV.map((i) => <DockItem key={i.href} {...i} active={isActive(i.href)} onShow={show} onHide={() => setTip(null)} />)}
           <button onClick={() => setTemp(DEFAULT_TEMP)} title="Reset temperature to -8°C"
-            className="tnum ml-1 hidden shrink-0 rounded-full border border-white/10 px-3 py-2 text-[.7rem] text-glacial sm:block">
+            className="tnum ml-0.5 hidden shrink-0 rounded-full border border-white/10 px-2.5 py-1.5 text-[.7rem] text-glacial lg:block">
             {formatTemp(temp)}
           </button>
-          {isAdmin && <Link href="/admin" className="micro ml-1 shrink-0 rounded-full px-3 py-2 hover:bg-white/5">Admin</Link>}
-          {isAmbassador && <Link href="/ambassador/dashboard" className="micro ml-1 shrink-0 rounded-full px-3 py-2 hover:bg-white/5">Ambassador</Link>}
-          <Link href={registered ? '/profile' : '/register'} className="btn-primary ml-1 shrink-0 !px-4 !py-2 text-sm">
-            <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-obsidian" aria-hidden />
-            {registered ? 'Student Pass' : 'Register'}
-          </Link>
+          {/* Who is signed in decides what the action area offers. A visitor gets Register;
+              a student, ambassador or admin never does — they get their own destination instead. */}
+          {signedIn ? (
+            <>
+              {isAdmin && <Link href="/admin" className="micro ml-0.5 shrink-0 rounded-full px-2.5 py-1.5 hover:bg-white/5">Admin</Link>}
+              {isAmbassador && <Link href="/ambassador/dashboard" className="micro ml-0.5 hidden shrink-0 rounded-full px-2.5 py-1.5 hover:bg-white/5 sm:block">Ambassador</Link>}
+              <Link href={studentHref} className="btn-primary ml-0.5 flex shrink-0 items-center gap-1.5 !px-3 !py-1.5 text-sm">
+                <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-obsidian" aria-hidden />
+                <span className="hidden sm:inline">{studentHref === '/profile' ? 'Student Pass' : (isAmbassador ? 'Ambassador' : 'Account')}</span>
+                <span className="sm:hidden">{accountShort}</span>
+              </Link>
+            </>
+          ) : (
+            <Link href="/register" className="btn-primary ml-0.5 flex shrink-0 items-center gap-1.5 !px-3 !py-1.5 text-sm">
+              <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-obsidian" aria-hidden />
+              Register
+            </Link>
+          )}
         </motion.div>
       </div>
     </nav>
