@@ -9,14 +9,20 @@ export default async function Profile() {
   if (!user) redirect('/login?next=/profile');
   if (!student) redirect(role ? '/admin' : '/register');
 
+  const sb = createClient()!;
   let photoUrl: string | null = null;
   if (student.photo_path) {
-    const { data } = await createClient()!.storage.from('student-photos').createSignedUrl(student.photo_path, 3600);
+    const { data } = await sb.storage.from('student-photos').createSignedUrl(student.photo_path, 3600);
     photoUrl = data?.signedUrl ?? null;
+  }
+  let ambassadorName: string | null = null;
+  if (student.ambassador_id) {
+    const { data } = await sb.rpc('get_ambassador_public', { aid: student.ambassador_id });
+    ambassadorName = (data as { full_name: string }[] | null)?.[0]?.full_name ?? null;
   }
   return (
     <PageShell coord={`PASS // ${student.student_code}`} title="Your Expedition Pass" wide>
-      <ProfileClient student={student} photoUrl={photoUrl} />
+      <ProfileClient student={student} photoUrl={photoUrl} ambassadorName={ambassadorName} />
     </PageShell>
   );
 }

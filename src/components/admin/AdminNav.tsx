@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 const LINKS: [string, string][] = [
   ['/admin', 'Overview'], ['/admin/content', 'Hero & Academy'], ['/admin/instructors', 'Instructors'], ['/admin/segments', 'Segments'],
-  ['/admin/notices', 'Notices'], ['/admin/resources', 'Resources'], ['/admin/theme', 'Theme'], ['/admin/students', 'Students'], ['/admin/email', 'Email'],
+  ['/admin/notices', 'Notices'], ['/admin/resources', 'Resources'], ['/admin/theme', 'Theme'], ['/admin/students', 'Students'], ['/admin/ambassadors', 'Ambassadors'], ['/admin/email', 'Email'],
 ];
 
 /** Desktop: sticky sidebar. Phones and tablets: sticky top bar with a menu that opens as a sheet. */

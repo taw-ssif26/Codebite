@@ -11,9 +11,9 @@ import { PhotoCropper } from './PhotoCropper';
 
 type Form = {
   full_name: string; phone: string; email: string; grade: string; institution: string; address: string;
-  experience: string; preferred_field: string; consent: boolean;
+  experience: string; preferred_field: string; refer_code: string; consent: boolean;
 };
-const EMPTY: Form = { full_name: '', phone: '', email: '', grade: '', institution: '', address: '', experience: '', preferred_field: '', consent: false };
+const EMPTY: Form = { full_name: '', phone: '', email: '', grade: '', institution: '', address: '', experience: '', preferred_field: '', refer_code: '', consent: false };
 const STEPS = ['identity', 'academic', 'address', 'coding', 'photo', 'verify'] as const;
 type Step = (typeof STEPS)[number];
 
@@ -91,7 +91,9 @@ function FloatingBadges() {
   ))}</>;
 }
 
-export function RegisterFlow() {
+type AmbOption = { code: string; name: string; institution: string; photo: string | null };
+
+export function RegisterFlow({ ambassadors = [] }: { ambassadors?: AmbOption[] }) {
   const router = useRouter();
   const [i, setI] = useState(0);
   const [f, setF] = useState<Form>(EMPTY);
@@ -101,6 +103,11 @@ export function RegisterFlow() {
   const [stage, setStage] = useState<'consent' | 'otp' | 'saving'>('consent');
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [fatal, setFatal] = useState('');
+  // Ambassadors share /register?ref=CA-XXXX — fill the code in when they arrive.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref) setF((p) => (p.refer_code ? p : { ...p, refer_code: ref.toUpperCase() }));
+  }, []);
 
   const step = STEPS[i];
   const tier = tierOf(f.grade);
@@ -129,10 +136,18 @@ export function RegisterFlow() {
     const path = `${user.id}/photo.jpg`;
     const up = await sb.storage.from('student-photos').upload(path, photo!, { upsert: true, contentType: 'image/jpeg' });
     if (up.error) { setFatal(`Photo upload failed: ${up.error.message}`); setStage('otp'); return; }
+    let ambassadorId: string | null = null;
+    const ref = f.refer_code.trim().toUpperCase();
+    if (ref) {
+      const { data: ambId, error: refErr } = await sb.rpc('ambassador_for_code', { code: ref });
+      if (refErr) { setFatal(`Could not check that refer code: ${refErr.message}`); setStage('otp'); return; }
+      if (!ambId) { setFatal('That refer code does not match an approved ambassador. Remove it or check the code.'); setStage('otp'); return; }
+      ambassadorId = ambId as string;
+    }
     const { error } = await sb.from('students').insert({
       user_id: user.id, email: user.email, full_name: f.full_name.trim(), phone: f.phone.trim(), grade: f.grade,
       institution: f.institution.trim(), address: f.address.trim(), experience: f.experience,
-      preferred_field: f.preferred_field || null, photo_path: path, consent: true,
+      preferred_field: f.preferred_field || null, photo_path: path, consent: true, ambassador_id: ambassadorId,
     });
     if (error) {
       setFatal(error.code === '23505' ? 'This email is already registered. Log in to see your pass.' : `Could not save your registration: ${error.message}`);
@@ -186,6 +201,38 @@ export function RegisterFlow() {
                   ))}
                 </div>{err('grade')}</div>
               <div>{label('Institution name')}<input className="input" value={f.institution} onChange={(e) => set('institution', e.target.value)} placeholder="School, college or university" />{err('institution')}</div>
+              <div>
+                {label('Campus ambassador refer code (optional)')}
+                {ambassadors.length > 0 && (
+                  <div className="mb-3 grid max-h-56 gap-2 overflow-y-auto rounded-xl border border-white/10 p-2 sm:grid-cols-2" role="listbox" aria-label="Choose your campus ambassador">
+                    {ambassadors.map((a) => {
+                      const on = f.refer_code === a.code;
+                      return (
+                        <button key={a.code} type="button" role="option" aria-selected={on} onClick={() => set('refer_code', on ? '' : a.code)}
+                          className={`flex items-center gap-3 rounded-lg border p-2.5 text-left transition ${on ? 'border-glacial bg-glacial/10' : 'border-white/10 hover:bg-white/5'}`}>
+                          {a.photo ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={a.photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/15" />
+                          ) : (
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-silver" aria-hidden>{a.name.slice(0, 1)}</span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium text-snow">{a.name}</span>
+                            <span className="block truncate text-xs text-silver">{a.institution}</span>
+                          </span>
+                          <span className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[.68rem] ${on ? 'border-glacial text-glacial' : 'border-white/15 text-silver'}`}>{a.code}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <input className="input tnum uppercase" value={f.refer_code} onChange={(e) => set('refer_code', e.target.value.toUpperCase())} placeholder="CA-XXXX" maxLength={11} autoCapitalize="characters" spellCheck={false} aria-describedby="refer-hint" />
+                <p id="refer-hint" className="mt-1 text-sm text-silver">
+                  Pick your campus ambassador above, or type their code. They will be credited on your pass and see you in their dashboard.
+                  {' '}<Link href="/ambassador" className="text-glacial underline underline-offset-4" target="_blank" rel="noreferrer">See all ambassadors</Link>
+                </p>
+                {err('refer_code')}
+              </div>
             </>)}
 
             {step === 'address' && <div>{label('Full address')}<textarea className="input min-h-28" value={f.address} onChange={(e) => set('address', e.target.value)} autoComplete="street-address" />{err('address')}</div>}

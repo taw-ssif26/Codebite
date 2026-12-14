@@ -22,27 +22,29 @@ const CHORDS: Record<string, Chord> = {
 };
 
 // [note, beats]. Every bar adds up to 4 beats.
-// Verse: "Jingle bells, jingle bells, jingle all the way / Oh what fun it is to ride in a one-horse open sleigh"
-// Chorus: the same tune an octave up with an answering phrase, so the loop has a lift.
+// Jingle Bells chorus, the part everyone knows, twice: the first pass ends on the "hey!" (D-G),
+// the second on the proper cadence (G G F D C). 16 bars, C major, 4/4.
+//   bars  1- 8: E E E / E E E / E G C D E / E / F F F F / F E E E E / E D D E / D G
+//   bars  9-16: same again, ending G G F D / C
 const BARS: { chord: keyof typeof CHORDS; mel: [string, number][] }[] = [
-  // verse (bars 1-8)
+  // first pass
+  { chord: 'C', mel: [['E5', 1], ['E5', 1], ['E5', 2]] },                    // jingle bells
+  { chord: 'C', mel: [['E5', 1], ['E5', 1], ['E5', 2]] },                    // jingle bells
+  { chord: 'C', mel: [['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5]] },     // jingle all the
+  { chord: 'C', mel: [['E5', 4]] },                                          // way
+  { chord: 'F', mel: [['F5', 1], ['F5', 1], ['F5', 1], ['F5', 1]] },         // oh what fun it
+  { chord: 'C', mel: [['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5]] }, // is to ride in a
+  { chord: 'G', mel: [['E5', 1], ['D5', 1], ['D5', 1], ['E5', 1]] },         // one-horse o-pen
+  { chord: 'G', mel: [['D5', 2], ['G5', 2]] },                               // sleigh, hey!
+  // second pass
   { chord: 'C', mel: [['E5', 1], ['E5', 1], ['E5', 2]] },
   { chord: 'C', mel: [['E5', 1], ['E5', 1], ['E5', 2]] },
   { chord: 'C', mel: [['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5]] },
-  { chord: 'G', mel: [['E5', 4]] },
-  { chord: 'C', mel: [['F5', 1], ['F5', 1], ['F5', 1], ['F5', 1]] },
+  { chord: 'C', mel: [['E5', 4]] },
+  { chord: 'F', mel: [['F5', 1], ['F5', 1], ['F5', 1], ['F5', 1]] },
   { chord: 'C', mel: [['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5]] },
-  { chord: 'D', mel: [['E5', 1], ['G5', 1], ['G5', 0.5], ['F5', 0.5], ['D5', 1]] },
-  { chord: 'C', mel: [['C5', 4]] },
-  // chorus (bars 9-16)
-  { chord: 'C', mel: [['G5', 1], ['G5', 1], ['G5', 2]] },
-  { chord: 'C', mel: [['G5', 1], ['G5', 1], ['G5', 2]] },
-  { chord: 'C', mel: [['G5', 1], ['B5', 1], ['D5', 1.5], ['E5', 0.5]] },
-  { chord: 'G', mel: [['F5', 4]] },
-  { chord: 'C', mel: [['A5', 1], ['A5', 1], ['A5', 1], ['A5', 1]] },
-  { chord: 'C', mel: [['A5', 1], ['G5', 1], ['G5', 1], ['G5', 0.5], ['G5', 0.5]] },
-  { chord: 'D', mel: [['G5', 1], ['A5', 1], ['B5', 1], ['A5', 0.5], ['G5', 0.5]] },
-  { chord: 'C', mel: [['C6', 4]] },
+  { chord: 'G', mel: [['G5', 1], ['G5', 1], ['F5', 1], ['D5', 1]] },         // one-horse o-pen
+  { chord: 'C', mel: [['C5', 4]] },                                          // sleigh
 ];
 export const BAR_COUNT = BARS.length;
 
@@ -86,17 +88,23 @@ function noise(ctx: BaseAudioContext) {
 }
 
 // Soft music-box bell: a pure tone plus two quiet partials, fast attack, long gentle decay.
+// Music-box bell: fast attack, then it SINGS for most of its length before releasing.
+// Sustaining rather than decaying linearly is what stops held notes collapsing — a whole note in
+// Jingle Bells lasts 1.8 s, and an instant decay made every long note read as a staccato blip.
 function bell(ctx: BaseAudioContext, g: Graph, f: number, t: number, dur: number, gain: number) {
   const env = ctx.createGain();
+  const attack = 0.008;
+  const release = Math.min(0.3, dur * 0.35);
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.exponentialRampToValueAtTime(gain, t + 0.006);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  env.gain.exponentialRampToValueAtTime(gain, t + attack);                 // fast attack
+  env.gain.exponentialRampToValueAtTime(gain * 0.72, t + dur);           // slow sing, never collapses
+  env.gain.exponentialRampToValueAtTime(0.0001, t + dur + release);      // short release for legato
   env.connect(g.bus);
   ([[1, 1], [2, 0.3], [4.1, 0.07]] as [number, number][]).forEach(([mult, amp]) => {
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * mult;
     const a = ctx.createGain(); a.gain.value = amp;
     o.connect(a).connect(env);
-    o.start(t); o.stop(t + dur + 0.05);
+    o.start(t); o.stop(t + dur + release + 0.05);
   });
 }
 
@@ -200,30 +208,30 @@ export function scheduleBar(ctx: BaseAudioContext, g: Graph, barIndex: number, t
   const last = idx === BARS.length - 1;
 
   // warm bass on beats 1 and 3, with a lighter pickup on 4 to keep the sleigh moving
-  bell(ctx, g, hz(chord.bass), t, 1.7, 0.2);
+  bell(ctx, g, hz(chord.bass), t, BAR_SECONDS * 0.8, 0.062);
   if (!last) {
-    bell(ctx, g, hz(chord.bass), t + 2 * BEAT, 1.5, 0.13);
-    bell(ctx, g, hz(chord.bass), t + 3 * BEAT, 0.9, 0.07);
+    bell(ctx, g, hz(chord.bass), t + 2 * BEAT, BEAT * 1.6, 0.046);
+    bell(ctx, g, hz(chord.bass), t + 3 * BEAT, BEAT * 0.9, 0.028);
   }
   // pad
-  chord.pad.forEach((n) => pad(ctx, g, hz(n), t, BAR_SECONDS, 0.024));
+  chord.pad.forEach((n) => pad(ctx, g, hz(n), t, BAR_SECONDS, 0.036));
   // melody: shorter tail than the old lullaby, since the tune now moves at 132 BPM
   let at = t;
   bar.mel.forEach(([n, beats]) => {
-    bell(ctx, g, hz(n), at, Math.min(beats * BEAT + 0.75, 1.8), 0.21);
+    bell(ctx, g, hz(n), at, beats * BEAT, 0.15);
     at += beats * BEAT;
   });
   // tiny sparkles on the off-beats
-  if (!last) [0.5, 1.5, 2.5, 3.5].forEach((b, i) => bell(ctx, g, hz(chord.spark[i % 3]), t + b * BEAT, 0.8, 0.04));
-  // sleigh bells: the whole point of the tune, so they land on every beat with a lighter off-beat flick
+  if (!last) [0.5, 1.5, 2.5, 3.5].forEach((b, i) => bell(ctx, g, hz(chord.spark[i % 3]), t + b * BEAT, BEAT, 0.04));
+  // sleigh bells: the whole point of the tune, so they land on every beat
   if (!last) {
     [0, 1, 2, 3].forEach((b) => jingle(ctx, g, t + b * BEAT, b === 0 || b === 2 ? 0.1 : 0.07));
-    [0.5, 1.5, 2.5, 3.5].forEach((b) => jingle(ctx, g, t + b * BEAT, 0.035));
+    // off-beat sleigh flick dropped: the hats already cover the eighths, and stacking both just added sizzle
   }
 
   // ---- kit ----
   // Four-on-the-floor kick to give the sleigh a pulse.
-  [0, 1, 2, 3].forEach((b) => kick(ctx, g, t + b * BEAT, 0.17));
+  [0, 1, 2, 3].forEach((b) => kick(ctx, g, t + b * BEAT, 0.14));
   // Soft snare on 2 and 4, with a ghost note before beat 4 to keep it from sounding mechanical.
   snare(ctx, g, t + 1 * BEAT, 0.075);
   snare(ctx, g, t + 3 * BEAT, 0.085);

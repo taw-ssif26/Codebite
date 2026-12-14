@@ -36,7 +36,7 @@ function DockItem({ n, label, href, active, onShow, onHide }: {
   );
 }
 
-export function Dock({ registered, isAdmin }: { registered: boolean; isAdmin: boolean }) {
+export function Dock({ registered, isAdmin, isAmbassador }: { registered: boolean; isAdmin: boolean; isAmbassador: boolean }) {
   const path = usePathname();
   const { temp, setTemp } = useThermal();
   const wrap = useRef<HTMLDivElement>(null);
@@ -82,6 +82,7 @@ export function Dock({ registered, isAdmin }: { registered: boolean; isAdmin: bo
             {formatTemp(temp)}
           </button>
           {isAdmin && <Link href="/admin" className="micro ml-1 shrink-0 rounded-full px-3 py-2 hover:bg-white/5">Admin</Link>}
+          {isAmbassador && <Link href="/ambassador/dashboard" className="micro ml-1 shrink-0 rounded-full px-3 py-2 hover:bg-white/5">Ambassador</Link>}
           <Link href={registered ? '/profile' : '/register'} className="btn-primary ml-1 shrink-0 !px-4 !py-2 text-sm">
             <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-obsidian" aria-hidden />
             {registered ? 'Student Pass' : 'Register'}

@@ -21,7 +21,7 @@ export async function middleware(request: NextRequest) {
 
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  if (!data.user && (path.startsWith('/admin') || path.startsWith('/profile'))) {
+  if (!data.user && (path.startsWith('/admin') || path.startsWith('/profile') || path.startsWith('/ambassador/dashboard'))) {
     const to = request.nextUrl.clone();
     to.pathname = '/login';
     to.search = `?next=${encodeURIComponent(path)}`;

@@ -13,7 +13,7 @@ async function toDataUrl(url: string): Promise<string> {
   return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.readAsDataURL(blob); });
 }
 
-export function ProfileClient({ student, photoUrl }: { student: Student; photoUrl: string | null }) {
+export function ProfileClient({ student, photoUrl, ambassadorName = null }: { student: Student; photoUrl: string | null; ambassadorName?: string | null }) {
   const router = useRouter();
   const [s, setS] = useState(student);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export function ProfileClient({ student, photoUrl }: { student: Student; photoUr
     QRCode.toDataURL(`${location.origin}/pass/${s.student_code}`, { margin: 1, width: 320, color: { dark: '#070B10', light: '#FFFFFF' } }).then(setQr);
   }, [s.student_code]);
 
-  const d: TicketData = { name: s.full_name, institution: s.institution, grade: s.grade, code: s.student_code, photo, qr };
+  const d: TicketData = { name: s.full_name, institution: s.institution, grade: s.grade, code: s.student_code, photo, qr, ambassadorName };
 
   async function exportPng() {
     const { toPng } = await import('html-to-image');
@@ -86,6 +86,9 @@ export function ProfileClient({ student, photoUrl }: { student: Student; photoUr
           <h2 className="display text-3xl">Your details</h2>
           {!editing && <button className="btn-ghost !py-2" onClick={() => setEditing(true)}>Edit</button>}
         </div>
+        {ambassadorName && (
+          <p className="micro mb-5 rounded-full border border-glacial/30 px-4 py-2 !text-glacial">Referred by your campus ambassador · {ambassadorName}</p>
+        )}
         <form onSubmit={save} className="space-y-5">
           <fieldset disabled={!editing} className="space-y-5 disabled:opacity-80">
             <div className="grid gap-5 sm:grid-cols-2">

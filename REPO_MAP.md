@@ -91,3 +91,18 @@ node scripts/logo-variants.mjs
 - `public/codezy-mark.svg` — the tree alone, cropped square (`MARK_SRC`); used as the first "o" of the hero headline via `LogoMark`
 - `src/components/common/Logo.tsx` → `Logo` (full lockup + glow, optional `glow` prop for the halo inset) and `LogoMark` (em-sized, no blending pass)
 - The hero mark is sized at `.88em` and sits on the baseline with a `-.06em` dip, so the star clears the cap height. Both values are in `Hero.tsx` if the type size changes.
+
+
+## Campus ambassadors
+Schema: `supabase/ambassadors.sql` (run after `supabase/schema.sql`). Tables: `ambassadors`, `ambassador_messages`, `ambassador_message_targets`, `ambassador_student_messages`. `students.ambassador_id` carries the referral; `ambassadors` storage bucket is public for photos.
+
+Routes
+- `/ambassador` — public hub: every approved ambassador's name, institution, photo and code, plus the top-3 leaderboard and a "Register as an ambassador" button
+- `/ambassador/register` — application form (name, institution, department, phone, email, bio, **mandatory photo** via `PhotoCropper`, email OTP)
+- `/ambassador/dashboard` — approved ambassador's view: referral code + link (code editable), count and list of their students, notices/tasks sent to them, general notices, and a composer to send a notice or resource to specific students of theirs
+- `/ambassador/directory` — full public directory
+- `/ambassador/leaderboard` — full public leaderboard
+- `/admin/ambassadors` — admin management: approve/suspend/promote, see students per ambassador, and send a task or notice to all / selected ambassadors (emails via Brevo)
+
+Helpers: `src/lib/ambassadors.ts` (photo URL, referral URL, initials) · `src/app/actions/ambassador.ts` (ambassador-side server actions) · `src/app/actions/admin-ambassadors.ts` (admin-side). `getViewer()` now returns `ambassador` and `isAmbassador`.
+Student side: `/register?ref=CA-XXXX` prefills the code; the academic step shows a picker of approved ambassadors plus a manual field; an unknown code blocks submission. The pass shows "Referred by <ambassador>" when `students.ambassador_id` is set.

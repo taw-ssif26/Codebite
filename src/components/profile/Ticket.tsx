@@ -4,7 +4,7 @@ import { motion, useMotionTemplate, useMotionValue, useSpring } from 'framer-mot
 import { gradeLabel } from '@/lib/constants';
 import { LOGO_SRC, useLogoSrc } from '@/lib/logo';
 
-export type TicketData = { name: string; institution: string; grade: string; code: string; photo: string | null; qr: string };
+export type TicketData = { name: string; institution: string; grade: string; code: string; photo: string | null; qr: string; ambassadorName?: string | null };
 
 /** Flat ticket face (also what gets exported to PNG/PDF). Fixed 360×560 so exports are consistent. */
 export const TicketFace = forwardRef<HTMLDivElement, { d: TicketData }>(function TicketFace({ d }, ref) {
@@ -32,6 +32,11 @@ export const TicketFace = forwardRef<HTMLDivElement, { d: TicketData }>(function
         <div style={{ fontFamily: "'Syne Variable', sans-serif", fontSize: 30, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.02em' }}>{d.name}</div>
         <div style={{ marginTop: 8, color: '#8E9BAE', fontSize: 14 }}>{d.institution}</div>
         <div style={{ marginTop: 2, color: '#8E9BAE', fontSize: 14 }}>{gradeLabel(d.grade)}</div>
+        {d.ambassadorName && (
+          <div style={{ marginTop: 8, fontFamily: "'JetBrains Mono Variable', monospace", fontSize: 9, letterSpacing: '.1em', color: '#6EE7F5' }}>
+            REFERRED BY · {d.ambassadorName.toUpperCase()}
+          </div>
+        )}
       </div>
       <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div style={{ fontFamily: "'JetBrains Mono Variable', monospace", fontSize: 9, letterSpacing: '.15em', color: '#8E9BAE', lineHeight: 1.8 }}>CODEZY CHRISTMAS<br />CODEBITE 1.0<br />SCAN TO VERIFY</div>

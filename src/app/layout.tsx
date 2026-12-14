@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <MusicControl />
           <div className="relative z-10">{children}</div>
           <ThermoBar />
-          <Dock registered={Boolean(viewer.student)} isAdmin={Boolean(viewer.role)} />
+          <Dock registered={Boolean(viewer.student)} isAdmin={Boolean(viewer.role)} isAmbassador={viewer.isAmbassador} />
         </ThermalProvider>
       </body>
     </html>
