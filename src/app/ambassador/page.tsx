@@ -21,29 +21,27 @@ export default async function AmbassadorHub() {
   const totalStudents = rows.reduce((sum, a) => sum + Number(a.students_count ?? 0), 0);
 
   return (
-    <PageShell coord="08 // CAMPUS AMBASSADORS" title="Campus ambassadors" intro="Students representing CodeBite at their school, college and university. Bring your campus in — or join the programme yourself." wide>
-      <div className="mb-10 flex flex-wrap items-center gap-3">
-        <Link href="/ambassador/register" className="btn-primary">Register as an ambassador</Link>
-        <Link href="/ambassador/leaderboard" className="btn-ghost">Full leaderboard</Link>
-      </div>
-
-      <div className="mb-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <div className="glass p-5"><p className="tnum text-4xl">{rows.length}</p><p className="micro mt-2">Ambassadors</p></div>
-        <div className="glass p-5"><p className="tnum text-4xl">{totalStudents}</p><p className="micro mt-2">Students referred</p></div>
-        <div className="glass p-5"><p className="tnum text-4xl">1.0</p><p className="micro mt-2">Expedition</p></div>
-      </div>
-
+    <PageShell coord="08 // CAMPUS AMBASSADORS" title="Campus ambassadors" intro="Meet the students representing CodeBite at their schools, colleges and universities." wide>
       {rows.length === 0 ? (
         <div className="glass p-10 text-center">
           <p className="display text-2xl">No ambassadors yet</p>
           <p className="mx-auto mt-3 max-w-md text-silver">Be the first. Register as a campus ambassador and your name will appear here.</p>
-          <Link href="/ambassador/register" className="btn-primary mt-6">Register as an ambassador</Link>
+          <Link href="/ambassador/register" className="btn-ghost mt-6">Register as an ambassador</Link>
         </div>
       ) : (
         <>
           <section aria-labelledby="amb-directory">
-            <h2 id="amb-directory" className="display text-2xl sm:text-3xl">Meet the ambassadors</h2>
-            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 id="amb-directory" className="display text-3xl sm:text-5xl">Meet our ambassadors</h2>
+                <p className="mt-2 text-silver">
+                  <span className="tnum text-snow">{rows.length}</span> ambassador{rows.length === 1 ? '' : 's'} ·{' '}
+                  <span className="tnum text-snow">{totalStudents}</span> student{totalStudents === 1 ? '' : 's'} referred
+                </p>
+              </div>
+              <Link href="/ambassador/leaderboard" className="micro hover:text-snow">Full leaderboard →</Link>
+            </div>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {rows.map((a) => {
                 const photo = ambPhotoUrl(a.photo_path);
                 return (
@@ -95,12 +93,14 @@ export default async function AmbassadorHub() {
         </>
       )}
 
-      <section className="glass mt-14 flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div>
-          <h2 className="display text-2xl">Want to represent CodeBite?</h2>
-          <p className="mt-2 max-w-xl text-silver">Ambassadors get a referral link, a dashboard to track the students they bring in, and direct notices from the team.</p>
-        </div>
-        <Link href="/ambassador/register" className="btn-primary shrink-0">Register as an ambassador</Link>
+      <section className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
+        <p className="text-silver">
+          Want to represent CodeBite on your campus?{' '}
+          <Link href="/ambassador/register" className="text-snow underline decoration-glacial/60 underline-offset-4 hover:decoration-snow">
+            Register as an ambassador
+          </Link>
+        </p>
+        <Link href="/ambassador/leaderboard" className="micro hover:text-snow">Leaderboard →</Link>
       </section>
     </PageShell>
   );
