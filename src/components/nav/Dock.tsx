@@ -1,9 +1,10 @@
 'use client';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
 import { NAV } from '@/lib/constants';
+import { createClient } from '@/lib/supabase/client';
 import { formatTemp, DEFAULT_TEMP, useThermal } from '@/components/thermal/ThermalProvider';
 
 type Tip = { n: string; label: string; x: number } | null;
@@ -38,6 +39,12 @@ function DockItem({ n, label, href, active, onShow, onHide }: {
 
 export function Dock({ registered, isAdmin, isAmbassador }: { registered: boolean; isAdmin: boolean; isAmbassador: boolean }) {
   const path = usePathname();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+  async function signOut() {
+    setSigningOut(true);
+    try { await createClient().auth.signOut(); } finally { setSigningOut(false); router.push('/'); router.refresh(); }
+  }
   const { temp, setTemp } = useThermal();
   const wrap = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<Tip>(null);
@@ -89,6 +96,11 @@ export function Dock({ registered, isAdmin, isAmbassador }: { registered: boolea
               a student, ambassador or admin never does — they get their own destination instead. */}
           {signedIn ? (
             <>
+              <button type="button" onClick={signOut} disabled={signingOut}
+                className="micro ml-0.5 shrink-0 rounded-full px-2.5 py-1.5 text-silver transition hover:bg-white/5 hover:text-snow"
+                title="Log out of your account" aria-label="Log out">
+                {signingOut ? '…' : 'Log out'}
+              </button>
               {isAdmin && <Link href="/admin" className="micro ml-0.5 shrink-0 rounded-full px-2.5 py-1.5 hover:bg-white/5">Admin</Link>}
               {isAmbassador && <Link href="/ambassador/dashboard" className="micro ml-0.5 hidden shrink-0 rounded-full px-2.5 py-1.5 hover:bg-white/5 sm:block">Ambassador</Link>}
               <Link href={studentHref} className="btn-primary ml-0.5 flex shrink-0 items-center gap-1.5 !px-3 !py-1.5 text-sm">

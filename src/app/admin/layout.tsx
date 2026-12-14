@@ -17,7 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-5 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8 lg:py-8">
-      <AdminNav superAdmin={role === 'super_admin'} roleLabel={role === 'super_admin' ? 'Super-admin' : 'Admin'} />
+      <AdminNav superAdmin={role === 'super_admin'} roleLabel={role === 'super_admin' ? 'Super-admin' : 'Admin'} email={user.email} />
       <section className="min-w-0 py-6 lg:py-0">{children}</section>
     </div>
   );

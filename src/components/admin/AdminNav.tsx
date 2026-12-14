@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
+import { createClient } from '@/lib/supabase/client';
 
 const LINKS: [string, string][] = [
   ['/admin', 'Overview'], ['/admin/content', 'Hero & Academy'], ['/admin/instructors', 'Instructors'], ['/admin/segments', 'Segments'],
@@ -10,9 +11,15 @@ const LINKS: [string, string][] = [
 ];
 
 /** Desktop: sticky sidebar. Phones and tablets: sticky top bar with a menu that opens as a sheet. */
-export function AdminNav({ superAdmin, roleLabel }: { superAdmin: boolean; roleLabel: string }) {
+export function AdminNav({ superAdmin, roleLabel, email }: { superAdmin: boolean; roleLabel: string; email?: string | null }) {
   const path = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  async function signOut() {
+    setSigningOut(true);
+    try { await createClient().auth.signOut(); } finally { setSigningOut(false); router.push('/'); router.refresh(); }
+  }
   const links = superAdmin ? [...LINKS, ['/admin/admins', 'Admins'] as [string, string]] : LINKS;
   const isOn = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href));
   const current = links.find(([h]) => isOn(h))?.[1] ?? 'Admin';
@@ -59,6 +66,10 @@ export function AdminNav({ superAdmin, roleLabel }: { superAdmin: boolean; roleL
                 ))}
               </div>
               <Link href="/" className="mt-3 flex min-h-12 items-center justify-center rounded-xl border border-white/10 text-sm text-silver hover:bg-white/5">← Public site</Link>
+              <button type="button" onClick={signOut} disabled={signingOut}
+                className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl border border-white/10 text-sm text-silver hover:bg-white/5">
+                {signingOut ? 'Logging out…' : 'Log out'}
+              </button>
             </motion.nav>
           )}
         </AnimatePresence>
@@ -67,12 +78,17 @@ export function AdminNav({ superAdmin, roleLabel }: { superAdmin: boolean; roleL
       {/* ---- desktop ---- */}
       <aside className="hidden lg:sticky lg:top-8 lg:block lg:self-start">
         <p className="micro mb-4 px-4">Command center · {roleLabel}</p>
+        {email && <p className="mb-4 truncate px-4 text-xs text-silver" title={email}>{email}</p>}
         <nav aria-label="Admin" className="flex flex-col gap-1">
           {links.map(([href, label]) => (
             <Link key={href} href={href} aria-current={isOn(href) ? 'page' : undefined}
               className={`rounded-xl px-4 py-2.5 text-sm transition ${isOn(href) ? 'bg-white/10 text-snow' : 'text-silver hover:bg-white/5'}`}>{label}</Link>
           ))}
           <Link href="/" className="mt-6 rounded-xl px-4 py-2.5 text-sm text-silver hover:bg-white/5">← Public site</Link>
+          <button type="button" onClick={signOut} disabled={signingOut}
+            className="rounded-xl px-4 py-2.5 text-left text-sm text-silver transition hover:bg-white/5 hover:text-snow">
+            {signingOut ? 'Logging out…' : 'Log out'}
+          </button>
         </nav>
       </aside>
     </>
