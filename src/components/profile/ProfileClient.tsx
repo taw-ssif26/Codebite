@@ -7,6 +7,7 @@ import { EXPERIENCE, FIELDS, GRADES } from '@/lib/constants';
 import type { Student } from '@/lib/types';
 import { PhotoCropper } from '@/components/register/PhotoCropper';
 import { TicketFace, TiltTicket, type TicketData } from './Ticket';
+import { ChangePassword } from '@/components/auth/ChangePassword';
 
 async function toDataUrl(url: string): Promise<string> {
   const blob = await (await fetch(url)).blob();
@@ -114,6 +115,9 @@ export function ProfileClient({ student, photoUrl, ambassadorName = null }: { st
           )}
           {msg && <p role="status" className="text-sm text-glacial">{msg}</p>}
         </form>
+        <hr className="my-8 border-white/10" />
+        <h3 className="display mb-5 text-2xl">Password</h3>
+        <ChangePassword email={s.email} />
         <hr className="my-8 border-white/10" />
         <button className="btn-ghost" onClick={signOut}>Log out</button>
       </div>

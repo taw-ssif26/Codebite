@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { passwordError } from '@/lib/password';
@@ -61,6 +62,9 @@ export function LoginForm({ next }: { next?: string }) {
               Forgot password, or never set one? Email me a code
             </button>
             {!email.trim() && <span className="mt-1 block text-xs">Enter your email above first.</span>}
+          </p>
+          <p className="text-center text-sm text-silver">
+            <Link href="/forgot-password" className="text-glacial underline underline-offset-4">Reset my password by email link</Link>
           </p>
         </form>
       )}

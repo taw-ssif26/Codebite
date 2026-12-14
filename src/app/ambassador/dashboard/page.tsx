@@ -4,6 +4,7 @@ import { PageShell } from '@/components/common/PageShell';
 import { getViewer } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { DashboardClient } from '@/components/ambassador/DashboardClient';
+import { ChangePassword } from '@/components/auth/ChangePassword';
 import type { AmbassadorMessage, Notice, Student } from '@/lib/types';
 
 export const revalidate = 0;
@@ -54,6 +55,10 @@ export default async function AmbassadorDashboard() {
         <Link href="/profile" className="btn-ghost">Your student pass</Link>
       </div>
       <DashboardClient ambassador={ambassador} students={students} messages={messages} generalNotices={generalNotices} />
+      <section className="glass mx-auto mt-12 max-w-2xl p-6 sm:p-8">
+        <h2 className="display mb-6 text-2xl">Password</h2>
+        <ChangePassword email={ambassador.email} />
+      </section>
     </PageShell>
   );
 }
