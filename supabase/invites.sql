@@ -166,3 +166,8 @@ drop policy if exists "ambassadors self insert" on public.ambassadors;
 create policy "ambassadors self insert" on public.ambassadors for insert
   with check (user_id = auth.uid() and status = 'pending'
               and lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+
+-- 8. Table privileges for signed-in users. Without these, queries fail with "permission denied for table invites".
+--    Row-level security above still decides which rows each person can see.
+grant select, insert, update, delete on public.invites to authenticated;
+revoke all on public.invites from anon;
