@@ -8,3 +8,12 @@ export async function verifyTotp(factorId: string, code: string): Promise<string
   const { error } = await sb.auth.mfa.verify({ factorId, challengeId: challenge.id, code: code.trim() });
   return error ? 'That code did not match. Use the current code shown in your authenticator app.' : null;
 }
+
+/**
+ * Supabase returns the QR code as raw SVG markup. It must be percent-encoded into a data URL,
+ * otherwise characters such as "#" truncate it and the image never appears.
+ */
+export function qrSrc(qr: string): string {
+  if (qr.startsWith('data:')) return qr;
+  return `data:image/svg+xml;utf-8,${encodeURIComponent(qr)}`;
+}
