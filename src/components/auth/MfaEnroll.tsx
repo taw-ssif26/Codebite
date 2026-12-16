@@ -22,10 +22,16 @@ export function MfaEnroll({ next }: { next: string }) {
     // Remove abandoned, never-confirmed factors so only one pending set-up exists at a time.
     const { data: list, error: listErr } = await sb.auth.mfa.listFactors();
     if (listErr) { setError(`Could not check your two-factor status: ${listErr.message}`); setLoading(false); return; }
-    for (const f of list?.totp ?? []) {
-      if ((f.status as string) === 'unverified') await sb.auth.mfa.unenroll({ factorId: f.id });
+    // `totp` only lists confirmed factors; leftovers from abandoned attempts are in `all`.
+    for (const f of list?.all ?? []) {
+      if (f.factor_type === 'totp' && (f.status as string) === 'unverified') {
+        const { error: rmErr } = await sb.auth.mfa.unenroll({ factorId: f.id });
+        if (rmErr) { setError(`Could not clear an earlier set-up attempt: ${rmErr.message}`); setLoading(false); return; }
+      }
     }
-    const { data, error: enrollErr } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'CodeBite admin' });
+    // A unique name per attempt, so a leftover factor can never clash with a new one.
+    const friendlyName = `CodeBite admin ${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`;
+    const { data, error: enrollErr } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName });
     setLoading(false);
     if (enrollErr || !data) { setError(enrollErr?.message ?? 'Could not start two-factor set-up.'); return; }
     setPending({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
