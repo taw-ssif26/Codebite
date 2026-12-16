@@ -41,3 +41,10 @@ export type AmbassadorStudentMessage = {
   id: string; ambassador_id: string; student_id: string; kind: 'notice' | 'resource';
   title: string; body: string; url: string | null; created_at: string;
 };
+
+export type Invite = {
+  id: string; kind: 'student' | 'ambassador'; email: string; full_name: string; phone: string; institution: string;
+  department: string; grade: string | null; address: string; experience: string | null; preferred_field: string | null;
+  amb_code: string | null; user_id: string | null; status: 'invited' | 'activated';
+  instructions_sent_at: string | null; created_at: string; activated_at: string | null;
+};

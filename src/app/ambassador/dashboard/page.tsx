@@ -12,7 +12,11 @@ export const revalidate = 0;
 export default async function AmbassadorDashboard() {
   const { user, ambassador } = await getViewer();
   if (!user) redirect('/login?next=/ambassador/dashboard');
-  if (!ambassador) redirect('/ambassador/register');
+  if (!ambassador) {
+    const { data: inv } = await createClient()!.from('invites').select('id').eq('user_id', user.id).maybeSingle();
+    if (inv) redirect('/complete-profile');
+    redirect('/ambassador/register');
+  }
 
   const sb = createClient()!;
   const [studentsRes, msgsRes, targetsRes, noticesRes] = await Promise.all([

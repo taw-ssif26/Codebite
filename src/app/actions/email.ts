@@ -1,7 +1,7 @@
 'use server';
 import { createClient } from '@/lib/supabase/server';
-import { renderBodyHtml, renderText, studentVars, welcomeHtml, wrapEmail } from '@/lib/email';
-import type { Student } from '@/lib/types';
+import { inviteHtml, renderBodyHtml, renderText, studentVars, welcomeHtml, wrapEmail } from '@/lib/email';
+import type { Invite, Student } from '@/lib/types';
 
 type Result = { ok: boolean; error?: string };
 
@@ -93,4 +93,33 @@ export async function sendBroadcast(input: BroadcastInput): Promise<Result & { s
     if (err) { failed += chunk.length; lastError = err; } else sent += chunk.length;
   }
   return { ok: failed === 0, sent, failed, error: failed ? lastError : undefined };
+}
+
+/** Admin-only: email activation instructions to invited people. Resending is allowed; activated accounts are skipped. */
+export async function sendInviteEmails(ids: string[]): Promise<Result & { sent?: number; failed?: number }> {
+  const sb = createClient();
+  const m = mailer();
+  if (!sb) return { ok: false, error: 'Supabase is not configured.' };
+  if (!m) return { ok: false, error: 'Email is not configured (BREVO_API_KEY / EMAIL_FROM).' };
+  const { data: role } = await sb.rpc('admin_role');
+  if (!role) return { ok: false, error: 'Admins only.' };
+  const { data, error } = await sb.from('invites').select('*').in('id', ids);
+  if (error) return { ok: false, error: error.message };
+  let sent = 0;
+  let failed = 0;
+  for (const inv of (data ?? []) as Invite[]) {
+    if (inv.status === 'activated') continue;
+    const err = await brevo(m.key, {
+      sender: m.sender,
+      to: [{ email: inv.email, name: inv.full_name }],
+      subject: inv.kind === 'ambassador' ? 'Your CodeBite campus ambassador invitation' : 'Set up your CodeBite Expedition Pass',
+      htmlContent: inviteHtml(inv),
+    });
+    if (err) { failed++; continue; }
+    sent++;
+    await sb.from('invites').update({ instructions_sent_at: new Date().toISOString() }).eq('id', inv.id);
+  }
+  return failed
+    ? { ok: false, sent, failed, error: `${failed} email${failed === 1 ? '' : 's'} could not be sent.` }
+    : { ok: true, sent, failed };
 }

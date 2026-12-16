@@ -52,3 +52,29 @@ export function welcomeHtml(s: Student) {
 <img src="${url}/api/qr/${s.student_code}" width="200" height="200" alt="Pass QR code" style="display:block;border-radius:12px;background:#fff;margin:0 0 24px"/>
 <a href="${url}/profile" style="display:inline-block;background:#ff8903;color:#070B10;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">View your Expedition Pass</a>`);
 }
+
+/** Instructions for an admin-added student or ambassador. Activation is through /join, using an email code. */
+export function inviteHtml(inv: { kind: 'student' | 'ambassador'; full_name: string; email: string; amb_code: string | null }) {
+  const url = siteUrl();
+  const first = escapeHtml(inv.full_name.split(' ')[0]);
+  const steps = [
+    `Go to <a href="${url}/join" style="color:#7DD3FC">${url}/join</a> and enter this email address: <b>${escapeHtml(inv.email)}</b>.`,
+    'We send a 6-digit code to that address. Check your spam folder if it does not arrive within a few minutes, then enter the code on the page.',
+    'Choose a password. You will use it to log in next time.',
+    inv.kind === 'ambassador'
+      ? 'Complete your ambassador profile. Your dashboard opens once you finish.'
+      : 'Complete your details and upload a photo. Your Expedition Pass unlocks as soon as you finish.',
+  ];
+  const code = inv.kind === 'ambassador' && inv.amb_code
+    ? `<p style="margin:0 0 16px">Your referral code is <b style="font-family:monospace;color:#7DD3FC">${escapeHtml(inv.amb_code)}</b>. Students who register with it are credited to you.</p>`
+    : '';
+  const intro = inv.kind === 'ambassador'
+    ? 'You have been invited to be a CodeBite campus ambassador.'
+    : 'Your CodeBite Expedition Pass is ready to set up.';
+  return wrapEmail(`
+<h1 style="margin:0 0 12px;font-size:24px">Hi ${first}, welcome to CodeBite.</h1>
+<p style="margin:0 0 16px;color:#B7C2CE">${intro} It takes about five minutes.</p>
+${code}
+<ol style="margin:0 0 16px;padding-left:20px;color:#F4F7FA;line-height:1.6">${steps.map((s) => `<li style="margin-bottom:8px">${s}</li>`).join('')}</ol>
+<p style="margin:0;color:#8B98A7;font-size:13px">Problems getting in? Contact your campus contact. Do not share this email or the code with anyone.</p>`);
+}

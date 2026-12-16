@@ -7,7 +7,11 @@ import { createClient } from '@/lib/supabase/server';
 export default async function Profile() {
   const { user, role, student } = await getViewer();
   if (!user) redirect('/login?next=/profile');
-  if (!student) redirect(role ? '/admin' : '/register');
+  if (!student) {
+    const { data: inv } = await createClient()!.from('invites').select('id').eq('user_id', user!.id).maybeSingle();
+    if (inv) redirect('/complete-profile');
+    redirect(role ? '/admin' : '/register');
+  }
   if (!student.verified_at) {
     return (
       <PageShell coord="PASS // PENDING" title="Your pass is waiting" wide>
