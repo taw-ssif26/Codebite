@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { EXPERIENCE, GRADES, experienceLabel, fieldLabel, gradeLabel } from '@/lib/constants';
 import type { Student } from '@/lib/types';
+import { StudentEditor } from '@/components/admin/StudentEditor';
 
 const download = (blob: Blob, name: string) => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
@@ -14,6 +15,7 @@ export function StudentsTable() {
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [q, setQ] = useState(''); const [grade, setGrade] = useState(''); const [exp, setExp] = useState('');
   const [loading, setLoading] = useState(true); const [err, setErr] = useState('');
+  const [editing, setEditing] = useState<Student | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -96,14 +98,15 @@ export function StudentsTable() {
                 <dt className="micro">School</dt><dd className="break-words">{s.institution}</dd>
                 <dt className="micro">Coding</dt><dd>{experienceLabel(s.experience)}{s.preferred_field ? <span className="text-silver"> · {fieldLabel(s.preferred_field)}</span> : null}</dd>
               </dl>
+              <button type="button" className="btn-ghost mt-4 w-full !py-2" onClick={() => setEditing(s)}>Edit student</button>
             </li>
           ))}
           {shown.length === 0 && <li className="glass p-6 text-silver">No students match.</li>}
         </ul>
         {/* desktop: table */}
         <div className="glass hidden overflow-x-auto lg:block">
-          <table className="w-full min-w-[900px] text-left text-sm">
-            <thead><tr className="micro border-b border-white/10">{['', 'ID', 'Name', 'Contact', 'Level', 'Institution', 'Experience', 'Status'].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}</tr></thead>
+          <table className="w-full min-w-[1000px] text-left text-sm">
+            <thead><tr className="micro border-b border-white/10">{['', 'ID', 'Name', 'Contact', 'Level', 'Institution', 'Experience', 'Status', ''].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}</tr></thead>
             <tbody>
               {shown.map((s) => (
                 <tr key={s.id} className="border-b border-white/5 align-top">
@@ -115,6 +118,7 @@ export function StudentsTable() {
                   <td className="px-4 py-3">{s.institution}</td>
                   <td className="px-4 py-3">{experienceLabel(s.experience)}{s.preferred_field ? <><br /><span className="text-silver">{fieldLabel(s.preferred_field)}</span></> : null}</td>
                   <td className="px-4 py-3"><span className="micro inline-flex items-center gap-2 !text-verdant"><span className="h-1.5 w-1.5 rounded-full bg-verdant" />{s.verified_at ? 'Verified' : 'Pending'}</span></td>
+                  <td className="px-4 py-3"><button type="button" className="btn-ghost !px-3 !py-1.5 text-sm" onClick={() => setEditing(s)}>Edit</button></td>
                 </tr>
               ))}
             </tbody>
@@ -122,6 +126,14 @@ export function StudentsTable() {
           {shown.length === 0 && <p className="p-6 text-silver">No students match.</p>}
         </div>
         </>
+      )}
+      {editing && (
+        <StudentEditor
+          student={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(saved) => { setRows((r) => r.map((x) => (x.id === saved.id ? saved : x))); setEditing(null); }}
+          onDeleted={(id) => { setRows((r) => r.filter((x) => x.id !== id)); setEditing(null); }}
+        />
       )}
     </div>
   );

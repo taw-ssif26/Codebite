@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AdminNav } from '@/components/admin/AdminNav';
 import { getViewer } from '@/lib/auth';
+import { createClient } from '@/lib/supabase/server';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, role } = await getViewer();
@@ -15,6 +16,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </main>
     );
   }
+  // Admins must have passed a second factor this session; otherwise send them to set up or enter a code.
+  const { data: aal } = await createClient()!.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel !== 'aal2') redirect('/mfa');
+
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-5 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8 lg:py-8">
       <AdminNav superAdmin={role === 'super_admin'} roleLabel={role === 'super_admin' ? 'Super-admin' : 'Admin'} email={user.email} />
