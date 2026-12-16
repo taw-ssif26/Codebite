@@ -8,6 +8,15 @@ export default async function Profile() {
   const { user, role, student } = await getViewer();
   if (!user) redirect('/login?next=/profile');
   if (!student) redirect(role ? '/admin' : '/register');
+  if (!student.verified_at) {
+    return (
+      <PageShell coord="PASS // PENDING" title="Your pass is waiting" wide>
+        <div className="glass mx-auto max-w-xl p-8">
+          <p className="text-silver">An admin is checking your details. Your Expedition Pass appears here as soon as you are approved.</p>
+        </div>
+      </PageShell>
+    );
+  }
 
   const sb = createClient()!;
   let photoUrl: string | null = null;

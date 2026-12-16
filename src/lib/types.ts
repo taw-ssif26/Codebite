@@ -18,7 +18,7 @@ export type Resource = {
 export type Student = {
   id: string; user_id: string; student_code: string; full_name: string; phone: string; email: string;
   grade: string; institution: string; address: string; experience: string; preferred_field: string | null;
-  photo_path: string | null; consent: boolean; verified_at: string; created_at: string;
+  photo_path: string | null; consent: boolean; verified_at: string | null; created_at: string;
   ambassador_id: string | null;
 };
 export type AdminRole = 'admin' | 'super_admin' | null;

@@ -7,7 +7,7 @@ import type { Resource } from '@/lib/types';
 
 export default async function Vault() {
   const viewer = await getViewer();
-  const allowed = Boolean(viewer.student) || Boolean(viewer.role);
+  const allowed = Boolean(viewer.student?.verified_at) || Boolean(viewer.role);
 
   if (!allowed) {
     return (

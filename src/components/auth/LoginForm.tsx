@@ -5,10 +5,13 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { passwordError } from '@/lib/password';
 import { OtpVerify } from './OtpVerify';
+import { claimPass } from '@/lib/verification';
 
 // password: the everyday sign-in. code: email one-time code, used to recover access and verify the address.
 // setpw: after a verified code, the visitor chooses a password (new accounts and anyone who has none yet).
 type Mode = 'password' | 'code' | 'setpw';
+
+const PENDING_MSG = 'Your pass is waiting for admin approval. Once approved, log in here. Have an email code? Use "Email me a code" to verify now.';
 
 export function LoginForm({ next }: { next?: string }) {
   const router = useRouter();
@@ -24,9 +27,20 @@ export function LoginForm({ next }: { next?: string }) {
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError('');
-    const { error } = await createClient().auth.signInWithPassword({ email: email.trim(), password });
+    const sb = createClient();
+    const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) {
+      setBusy(false);
+      setError(/not confirmed/i.test(error.message) ? PENDING_MSG : 'That email and password do not match. Try again, or use a code instead.');
+      return;
+    }
+    // Accounts waiting for approval are signed out, whichever way Supabase is configured.
+    const { data: auth } = await sb.auth.getUser();
+    const { data: st } = auth.user
+      ? await sb.from('students').select('verified_at').eq('user_id', auth.user.id).maybeSingle()
+      : { data: null };
     setBusy(false);
-    if (error) { setError('That email and password do not match. Try again, or use a code instead.'); return; }
+    if (st && !st.verified_at) { await sb.auth.signOut(); setError(PENDING_MSG); return; }
     done();
   }
 
@@ -71,7 +85,7 @@ export function LoginForm({ next }: { next?: string }) {
 
       {mode === 'code' && (
         <div className="space-y-4">
-          <OtpVerify email={email.trim()} createUser={false} onVerified={() => { setError(''); setMode('setpw'); }} />
+          <OtpVerify email={email.trim()} createUser={false} onVerified={async () => { setError(''); const err = await claimPass(); if (err) { setError(err); return; } setMode('setpw'); }} />
           <button type="button" className="micro text-silver hover:text-snow" onClick={() => setMode('password')}>← Back to password</button>
         </div>
       )}

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { approveStudent } from '@/lib/verification';
 import { EXPERIENCE, FIELDS, GRADES } from '@/lib/constants';
 import type { Student } from '@/lib/types';
 
@@ -33,10 +34,15 @@ export function StudentEditor({ student, onSaved, onDeleted, onClose }: {
     if (f.institution.trim().length < 2) { setErr('Enter an institution.'); return; }
     if (f.address.trim().length < 5) { setErr('Enter an address.'); return; }
     setBusy(true); setErr('');
-    const verified_at = f.verified ? (student.verified_at || new Date().toISOString()) : null;
-    const { data, error } = await createClient().from('students').update({
+    const sb = createClient();
+    if (f.verified && !student.verified_at) {
+      const approveErr = await approveStudent(student);
+      if (approveErr) { setBusy(false); setErr(approveErr); return; }
+    }
+    const verifiedPatch = f.verified ? {} : { verified_at: null };
+    const { data, error } = await sb.from('students').update({
       full_name: f.full_name.trim(), phone: f.phone.trim(), institution: f.institution.trim(), address: f.address.trim(),
-      grade: f.grade, experience: f.experience, preferred_field: f.preferred_field || null, verified_at,
+      grade: f.grade, experience: f.experience, preferred_field: f.preferred_field || null, ...verifiedPatch,
     }).eq('id', student.id).select('*').maybeSingle();
     setBusy(false);
     if (error) { setErr(error.message); return; }
@@ -84,7 +90,7 @@ export function StudentEditor({ student, onSaved, onDeleted, onClose }: {
 
           <label className="flex items-center gap-3 text-silver">
             <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--accent-cyan))]" checked={f.verified} onChange={(e) => set('verified', e.target.checked)} />
-            Email verified (pass is active)
+            Approved (pass is active)
           </label>
 
           {err && <p role="alert" className="text-sm text-sunlight">{err}</p>}

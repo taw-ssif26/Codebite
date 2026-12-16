@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import { sendWelcomeEmail } from '@/app/actions/email';
 import { OtpVerify } from '@/components/auth/OtpVerify';
 import { passwordError } from '@/lib/password';
+import { claimPass } from '@/lib/verification';
 import { PhotoCropper } from './PhotoCropper';
 
 type Form = {
@@ -103,7 +104,9 @@ export function RegisterFlow({ ambassadors = [] }: { ambassadors?: AmbOption[] }
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [burst, setBurst] = useState(0);
-  const [stage, setStage] = useState<'consent' | 'otp' | 'saving'>('consent');
+  const [stage, setStage] = useState<'consent' | 'otp' | 'saving' | 'waiting' | 'code'>('consent');
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [photoNote, setPhotoNote] = useState('');
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [fatal, setFatal] = useState('');
   // Ambassadors share /register?ref=CA-XXXX — fill the code in when they arrive.
@@ -159,6 +162,41 @@ export function RegisterFlow({ ambassadors = [] }: { ambassadors?: AmbOption[] }
       setStage('otp'); return;
     }
     await sendWelcomeEmail(); // best effort; the pass is already created
+    router.push('/profile'); router.refresh();
+  }
+
+  // No code: create the account with the password, save a pending pass, and wait for an admin.
+  async function requestApproval() {
+    setStage('saving'); setFatal('');
+    const sb = createClient();
+    const email = f.email.trim();
+    const { error: signErr } = await sb.auth.signUp({ email, password: f.password, options: { data: { full_name: f.full_name.trim() } } });
+    if (signErr) {
+      setFatal(/already/i.test(signErr.message) ? 'This email already has an account. Log in, or use the code option instead.' : `Could not create your account: ${signErr.message}`);
+      setStage('consent'); return;
+    }
+    const { data: uid, error: subErr } = await sb.rpc('submit_pending_registration', {
+      p_email: email,
+      p_payload: {
+        full_name: f.full_name.trim(), phone: f.phone.trim(), grade: f.grade, institution: f.institution.trim(),
+        address: f.address.trim(), experience: f.experience, preferred_field: f.preferred_field || '',
+        refer_code: f.refer_code.trim().toUpperCase(), consent: f.consent,
+      },
+    });
+    if (subErr) { setFatal(subErr.message); setStage('consent'); return; }
+    const up = await sb.storage.from('pending-student-photos').upload(`${uid as string}/photo.jpg`, photo!, { contentType: 'image/jpeg', upsert: false });
+    // No sign-in until an admin approves, or until the student enters a code.
+    await sb.auth.signOut();
+    setPendingEmail(email);
+    setPhotoNote(up.error ? 'Your photo did not upload. An admin will contact you for it.' : '');
+    setStage('waiting');
+  }
+
+  async function afterCode() {
+    setStage('saving'); setFatal('');
+    const err = await claimPass();
+    if (err) { setFatal(err); setStage('code'); return; }
+    await sendWelcomeEmail(); // best effort
     router.push('/profile'); router.refresh();
   }
 
@@ -279,6 +317,22 @@ export function RegisterFlow({ ambassadors = [] }: { ambassadors?: AmbOption[] }
                     <button className="btn-primary" disabled={!f.consent} onClick={() => setStage('otp')}>Send verification code</button>
                   )}
                 </>)}
+                {stage === 'consent' && (
+                  <button type="button" className="micro text-silver underline underline-offset-4 hover:text-snow disabled:opacity-40" disabled={!f.consent} onClick={requestApproval}>
+                    Can&apos;t get the code? Ask an admin to approve me instead
+                  </button>
+                )}
+                {stage === 'waiting' && (
+                  <div className="space-y-4">
+                    <p className="text-silver">Thanks, your details are in. An admin will check them and approve your pass. Once approved, log in with your email and password and your pass will appear.</p>
+                    {photoNote && <p className="text-sm text-sunlight">{photoNote}</p>}
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button type="button" className="btn-ghost" onClick={() => setStage('code')}>Email me a code instead</button>
+                      <Link href="/login" className="text-glacial underline underline-offset-4">Go to log in</Link>
+                    </div>
+                  </div>
+                )}
+                {stage === 'code' && <OtpVerify email={pendingEmail} createUser={false} onVerified={afterCode} />}
                 {stage === 'otp' && <OtpVerify email={f.email.trim()} onVerified={finalize} />}
                 {stage === 'saving' && <p className="micro flex items-center gap-2"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember" />Creating your pass…</p>}
               </div>
@@ -292,7 +346,7 @@ export function RegisterFlow({ ambassadors = [] }: { ambassadors?: AmbOption[] }
             <button className="btn-primary" onClick={next}>Continue</button>
           </div>
         )}
-        {step === 'verify' && stage !== 'saving' && <button className="btn-ghost relative mt-8" onClick={() => { setStage('consent'); setI(i - 1); }}>Back</button>}
+        {step === 'verify' && stage !== 'saving' && stage !== 'waiting' && stage !== 'code' && <button className="btn-ghost relative mt-8" onClick={() => { setStage('consent'); setI(i - 1); }}>Back</button>}
       </div>
 
       {tier === 'college' && (
