@@ -38,6 +38,8 @@ function validate(step: Step, f: Form, hasPhoto: boolean): Record<string, string
   }
   if (step === 'campus') {
     if (f.institution.trim().length < 2) e.institution = 'Enter your institution name.';
+    if (!f.department.trim()) e.department = 'Enter your department or year.';
+    if (!f.bio.trim()) e.bio = 'Tell us why you want to represent CodeBite.';
     const codeErr = ambCodeError(f.amb_code);
     if (codeErr) e.amb_code = codeErr;
   }
@@ -161,8 +163,8 @@ export function AmbassadorRegisterFlow() {
               {codeBusy && <p className="micro mt-1">Checking availability…</p>}
               {(codeTaken || errors.amb_code) && <p role="alert" className="mt-1 text-sm text-sunlight">{errors.amb_code || codeTaken}</p>}
             </div>
-            <div><label className="micro mb-2 block">Department / year (optional)</label><input className="input" value={f.department} onChange={(e) => set('department', e.target.value)} placeholder="e.g. CSE, 2nd year" /></div>
-            <div><label className="micro mb-2 block">Why you want to represent CodeBite (optional)</label><textarea className="input min-h-24" value={f.bio} onChange={(e) => set('bio', e.target.value)} /></div>
+            <div><label className="micro mb-2 block">Department / year</label><input className="input" value={f.department} onChange={(e) => set('department', e.target.value)} placeholder="e.g. CSE, 2nd year" />{err('department')}</div>
+            <div><label className="micro mb-2 block">Why you want to represent CodeBite</label><textarea className="input min-h-24" value={f.bio} onChange={(e) => set('bio', e.target.value)} />{err('bio')}</div>
           </>)}
 
           {step === 'photo' && <div><PhotoCropper onChange={setPhoto} />{err('photo')}</div>}

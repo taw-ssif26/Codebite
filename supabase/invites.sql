@@ -142,11 +142,14 @@ begin
   if exists (select 1 from public.ambassadors where user_id = uid) then return 'ambassador'; end if;
   if nullif(trim(coalesce(p->>'phone', '')), '') is null then raise exception 'Enter your phone number.'; end if;
   if nullif(trim(coalesce(p->>'institution', '')), '') is null then raise exception 'Enter your institution.'; end if;
+  if nullif(trim(coalesce(p->>'department', '')), '') is null then raise exception 'Enter your department or year.'; end if;
+  if nullif(trim(coalesce(p->>'bio', '')), '') is null then raise exception 'Tell us why you want to represent CodeBite.'; end if;
+  if nullif(p->>'photo_path', '') is null then raise exception 'Add your ambassador photo.'; end if;
   if coalesce((p->>'consent')::boolean, false) is not true then raise exception 'Please confirm to continue.'; end if;
   insert into public.ambassadors (user_id, amb_code, full_name, institution, department, phone, email, bio,
-                                  status, consent, approved_at)
-  values (uid, inv.amb_code, fname, trim(p->>'institution'), trim(coalesce(p->>'department', '')),
-          trim(p->>'phone'), em, trim(coalesce(p->>'bio', '')), 'approved', true, now());
+                                  photo_path, status, consent, approved_at)
+  values (uid, inv.amb_code, fname, trim(p->>'institution'), trim(p->>'department'),
+          trim(p->>'phone'), em, trim(p->>'bio'), p->>'photo_path', 'approved', true, now());
   return 'ambassador';
 end $$;
 revoke all on function public.complete_invite_profile(jsonb) from public, anon;

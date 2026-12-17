@@ -5,6 +5,8 @@ import { getViewer } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { DashboardClient } from '@/components/ambassador/DashboardClient';
 import { ChangePassword } from '@/components/auth/ChangePassword';
+import { CompleteAmbassador } from '@/components/ambassador/CompleteAmbassador';
+import { missingAmbFields } from '@/lib/ambassadorProfile';
 import type { AmbassadorMessage, Notice, Student } from '@/lib/types';
 
 export const revalidate = 0;
@@ -16,6 +18,20 @@ export default async function AmbassadorDashboard() {
     const { data: inv } = await createClient()!.from('invites').select('id').eq('user_id', user.id).maybeSingle();
     if (inv) redirect('/complete-profile');
     redirect('/ambassador/register');
+  }
+
+  // Ambassadors whose details predate the full form must finish them before the dashboard opens.
+  const missing = missingAmbFields(ambassador);
+  if (missing.length) {
+    const photo = ambassador.photo_path
+      ? await createClient()!.storage.from('ambassadors').createSignedUrl(ambassador.photo_path, 3600)
+      : null;
+    return (
+      <PageShell coord={`AMBASSADOR // ${ambassador.amb_code ?? '—'}`} title="Finish your ambassador profile" intro="A few details are missing from your account. Fill them in to open your dashboard." wide>
+        <CompleteAmbassador mode="update" userId={user.id} hasPhoto={Boolean(ambassador.photo_path)} photoUrl={photo?.data?.signedUrl ?? null}
+          initial={{ full_name: ambassador.full_name, phone: ambassador.phone, institution: ambassador.institution, department: ambassador.department, bio: ambassador.bio }} />
+      </PageShell>
+    );
   }
 
   const sb = createClient()!;
