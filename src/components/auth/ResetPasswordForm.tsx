@@ -1,21 +1,41 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { passwordError } from '@/lib/password';
 
-/** Reached from the reset email. The callback has already turned the link into a session, so we only set the new password. */
+/**
+ * Reached from the reset email. The email link carries a one-time token (token_hash). We verify it here, in
+ * the browser, so it works from any browser and link scanners cannot use it up. Old links that carry a
+ * sign-in code are handled by /auth/callback, which leaves a session behind; we accept that too.
+ */
 export function ResetPasswordForm() {
   const router = useRouter();
   const [state, setState] = useState<'checking' | 'ready' | 'expired'>('checking');
+  const started = useRef(false);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    createClient().auth.getUser().then(({ data }) => setState(data.user ? 'ready' : 'expired'));
+    if (started.current) return; // React may run effects twice in development; a token can be used once
+    started.current = true;
+    const sb = createClient();
+    const params = new URLSearchParams(window.location.search);
+    const tokenHash = params.get('token_hash');
+    const type = params.get('type');
+    (async () => {
+      if (tokenHash && type === 'recovery') {
+        const { error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+        window.history.replaceState(null, '', window.location.pathname); // keep the token out of the address bar
+        setState(error ? 'expired' : 'ready');
+        return;
+      }
+      const { data } = await sb.auth.getUser();
+      setState(data.user ? 'ready' : 'expired');
+    })();
   }, []);
 
   async function save(e: React.FormEvent) {
