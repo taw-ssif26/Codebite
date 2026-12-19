@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { passwordError } from '@/lib/password';
+import { pendingAuthenticator } from '@/lib/mfa';
+import { StepUpCode } from './StepUpCode';
 
 /**
  * Reached from the reset email. The email link carries a one-time token (token_hash). We verify it here, in
@@ -18,6 +20,7 @@ export function ResetPasswordForm() {
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [mfaFactor, setMfaFactor] = useState<string | null>(null);
 
   useEffect(() => {
     if (started.current) return; // React may run effects twice in development; a token can be used once
@@ -38,15 +41,24 @@ export function ResetPasswordForm() {
     })();
   }, []);
 
+  async function finish() {
+    setBusy(true); setError('');
+    const { error } = await createClient().auth.updateUser({ password });
+    setBusy(false);
+    setMfaFactor(null);
+    if (error) { setError(error.message); return; }
+    router.push('/profile'); router.refresh();
+  }
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const bad = passwordError(password, confirm);
     if (bad) { setError(bad); return; }
     setBusy(true); setError('');
-    const { error } = await createClient().auth.updateUser({ password });
+    const factor = await pendingAuthenticator();
     setBusy(false);
-    if (error) { setError(error.message); return; }
-    router.push('/profile'); router.refresh();
+    if (factor) { setMfaFactor(factor); return; }
+    await finish();
   }
 
   if (state === 'checking') return <p className="micro glass mx-auto max-w-md p-8">Checking your link…</p>;
@@ -56,6 +68,14 @@ export function ResetPasswordForm() {
       <div className="glass mx-auto max-w-md space-y-4 p-8">
         <p className="text-snow">This reset link has expired or was already used.</p>
         <Link href="/forgot-password" className="btn-primary inline-flex">Request a new link</Link>
+      </div>
+    );
+  }
+
+  if (mfaFactor) {
+    return (
+      <div className="glass mx-auto max-w-md p-8">
+        <StepUpCode factorId={mfaFactor} onVerified={finish} onCancel={() => setMfaFactor(null)} />
       </div>
     );
   }

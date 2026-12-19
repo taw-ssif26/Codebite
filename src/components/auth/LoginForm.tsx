@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/client';
 import { passwordError } from '@/lib/password';
 import { OtpVerify } from './OtpVerify';
 import { claimPass } from '@/lib/verification';
+import { pendingAuthenticator } from '@/lib/mfa';
+import { StepUpCode } from './StepUpCode';
 
 // password: the everyday sign-in. code: email one-time code, used to recover access and verify the address.
 // setpw: after a verified code, the visitor chooses a password (new accounts and anyone who has none yet).
@@ -21,6 +23,7 @@ export function LoginForm({ next }: { next?: string }) {
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [mfaFactor, setMfaFactor] = useState<string | null>(null);
 
   const done = () => { router.push(next || '/profile'); router.refresh(); };
 
@@ -44,15 +47,24 @@ export function LoginForm({ next }: { next?: string }) {
     done();
   }
 
+  async function commitPassword() {
+    setBusy(true); setError('');
+    const { error } = await createClient().auth.updateUser({ password });
+    setBusy(false);
+    setMfaFactor(null);
+    if (error) { setError(error.message); return; }
+    done();
+  }
+
   async function savePassword(e: React.FormEvent) {
     e.preventDefault();
     const bad = passwordError(password, confirm);
     if (bad) { setError(bad); return; }
     setBusy(true); setError('');
-    const { error } = await createClient().auth.updateUser({ password });
+    const factor = await pendingAuthenticator();
     setBusy(false);
-    if (error) { setError(error.message); return; }
-    done();
+    if (factor) { setMfaFactor(factor); return; }
+    await commitPassword();
   }
 
   const fieldClass = 'input';
@@ -90,7 +102,11 @@ export function LoginForm({ next }: { next?: string }) {
         </div>
       )}
 
-      {mode === 'setpw' && (
+      {mode === 'setpw' && mfaFactor && (
+        <StepUpCode factorId={mfaFactor} onVerified={commitPassword} onCancel={() => setMfaFactor(null)} />
+      )}
+
+      {mode === 'setpw' && !mfaFactor && (
         <form onSubmit={savePassword} className="space-y-4">
           <p className="text-silver">Your email is verified. Choose a password so you can log in next time without a code.</p>
           <div>

@@ -17,3 +17,17 @@ export function qrSrc(qr: string): string {
   if (qr.startsWith('data:')) return qr;
   return `data:image/svg+xml;utf-8,${encodeURIComponent(qr)}`;
 }
+
+/**
+ * Accounts with an authenticator app stay at aal1 after a password, recovery or email-code sign-in.
+ * Supabase refuses password or email changes at aal1, so the authenticator code must come first.
+ * Returns the factor id that needs a code, or null when no code is needed.
+ */
+export async function pendingAuthenticator(): Promise<string | null> {
+  const sb = createClient();
+  const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error || !data) return null;
+  if (data.nextLevel !== 'aal2' || data.currentLevel === 'aal2') return null;
+  const { data: factors } = await sb.auth.mfa.listFactors();
+  return factors?.totp?.[0]?.id ?? null;
+}

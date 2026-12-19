@@ -3,10 +3,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { passwordError } from '@/lib/password';
+import { pendingAuthenticator } from '@/lib/mfa';
+import { StepUpCode } from './StepUpCode';
 
 /**
  * Change the password of a signed-in account. The current password is checked again first,
  * so someone using an unlocked browser cannot change it without knowing the old one.
+ * Accounts with an authenticator app also confirm with a code.
  */
 export function ChangePassword({ email }: { email: string }) {
   const [current, setCurrent] = useState('');
@@ -15,6 +18,17 @@ export function ChangePassword({ email }: { email: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [forgot, setForgot] = useState(false);
+  const [mfaFactor, setMfaFactor] = useState<string | null>(null);
+
+  async function commit() {
+    setBusy(true); setMsg(null);
+    const { error } = await createClient().auth.updateUser({ password: next });
+    setBusy(false);
+    setMfaFactor(null);
+    if (error) { setMsg({ tone: 'err', text: error.message }); return; }
+    setCurrent(''); setNext(''); setConfirm('');
+    setMsg({ tone: 'ok', text: 'Password changed. Use the new one next time you log in.' });
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -23,19 +37,25 @@ export function ChangePassword({ email }: { email: string }) {
     if (bad) { setMsg({ tone: 'err', text: bad }); return; }
     if (next === current) { setMsg({ tone: 'err', text: 'Choose a password that is different from the current one.' }); return; }
     setBusy(true);
-    const sb = createClient();
-    const check = await sb.auth.signInWithPassword({ email, password: current });
+    const check = await createClient().auth.signInWithPassword({ email, password: current });
     if (check.error) {
       setBusy(false);
       setMsg({ tone: 'err', text: 'Your current password is not right.' });
       setForgot(true);
       return;
     }
-    const { error } = await sb.auth.updateUser({ password: next });
-    setBusy(false);
-    if (error) { setMsg({ tone: 'err', text: error.message }); return; }
-    setCurrent(''); setNext(''); setConfirm('');
-    setMsg({ tone: 'ok', text: 'Password changed. Use the new one next time you log in.' });
+    const factor = await pendingAuthenticator();
+    if (factor) { setBusy(false); setMfaFactor(factor); return; }
+    await commit();
+  }
+
+  if (mfaFactor) {
+    return (
+      <div className="max-w-md">
+        <StepUpCode factorId={mfaFactor} onVerified={commit} onCancel={() => { setMfaFactor(null); setBusy(false); }} />
+        {msg && <p role="alert" className="mt-4 text-sm text-sunlight">{msg.text}</p>}
+      </div>
+    );
   }
 
   return (
